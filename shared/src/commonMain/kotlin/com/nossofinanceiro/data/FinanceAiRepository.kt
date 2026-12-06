@@ -32,7 +32,7 @@ class FinanceAiRepository {
 
     suspend fun analyzeAttachment(fileName: String, mimeType: String, bytes: ByteArray): AiAttachmentAnalysis {
         require(bytes.isNotEmpty()) { "O arquivo está vazio." }
-        require(bytes.size <= 4 * 1024 * 1024) { "Para análise, envie arquivos de até 4 MB por vez." }
+        require(bytes.size <= 15 * 1024 * 1024) { "Para análise, envie arquivos de até 15 MB por vez." }
         val response = client.functions.invoke(
             function = "finance-ai-analyze",
             body = buildJsonObject {
