@@ -11,7 +11,8 @@ data class FinanceTransaction(
     val description: String,
     val kind: String,
     val amountMinor: Long,
-    val occurredOn: String
+    val occurredOn: String,
+    val installments: Int
 )
 data class FinanceAccount(val name: String, val type: String, val balanceMinor: Long)
 data class FinanceCard(val name: String, val issuer: String, val limitMinor: Long, val closingDay: Int, val dueDay: Int)
@@ -41,17 +42,18 @@ class FinanceRepository {
         }.decodeList<JsonObject>()
         return rows.mapNotNull { row ->
             val description = row.str("description").ifBlank { return@mapNotNull null }
-            FinanceTransaction(description, row.str("kind", "expense"), row.long("amount_minor"), row.str("occurred_on"))
+            FinanceTransaction(description, row.str("kind", "expense"), row.long("amount_minor"), row.str("occurred_on"), row.int("installments").coerceAtLeast(1))
         }
     }
-    suspend fun addTransaction(description: String, amountMinor: Long, kind: String) {
+    suspend fun addTransaction(description: String, amountMinor: Long, kind: String, installments: Int = 1) {
         require(description.isNotBlank()) { "Informe uma descrição." }
         require(amountMinor > 0) { "Informe um valor maior que zero." }
         require(kind in listOf("income", "expense")) { "Tipo de lançamento inválido." }
+        require(installments in 1..48) { "Informe de 1 a 48 parcelas." }
         client.postgrest["transactions"].insert(buildJsonObject {
             put("workspace_id", workspaceId()); put("description", description.trim())
             put("amount_minor", amountMinor); put("kind", kind); put("status", "confirmed")
-            put("person_scope", "personal"); put("installments", 1)
+            put("person_scope", "personal"); put("installments", installments)
         })
     }
     suspend fun accounts(): List<FinanceAccount> {
