@@ -271,7 +271,7 @@ private fun AuthRoot() {
     }
 }
 
-private enum class FinanceTab { HOME, ACCOUNTS, CARDS, RECURRING, DEBTS }
+private enum class FinanceTab { HOME, REPORTS, ACCOUNTS, CARDS, RECURRING, DEBTS }
 
 @Composable
 private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
@@ -294,6 +294,7 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
     var fieldB by remember { mutableStateOf("") }
     var fieldC by remember { mutableStateOf("") }
     var fieldD by remember { mutableStateOf("") }
+    var reportMonth by remember { mutableStateOf("2026-12") }
 
     fun cents(value: String): Long = ((value.replace(",", ".").toDoubleOrNull() ?: 0.0) * 100).toLong()
     fun refresh() {
@@ -330,8 +331,8 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
                 TextButton(onClick = onSignOut) { Text("Sair", color = Forest) }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                listOf(FinanceTab.HOME, FinanceTab.ACCOUNTS, FinanceTab.CARDS, FinanceTab.RECURRING, FinanceTab.DEBTS).forEach { item ->
-                    val label = when(item) { FinanceTab.HOME -> "Início"; FinanceTab.ACCOUNTS -> "Contas"; FinanceTab.CARDS -> "Cartões"; FinanceTab.RECURRING -> "Fixas"; FinanceTab.DEBTS -> "Dívidas" }
+                listOf(FinanceTab.HOME, FinanceTab.REPORTS, FinanceTab.ACCOUNTS, FinanceTab.CARDS, FinanceTab.RECURRING, FinanceTab.DEBTS).forEach { item ->
+                    val label = when(item) { FinanceTab.HOME -> "Início"; FinanceTab.REPORTS -> "Relatórios"; FinanceTab.ACCOUNTS -> "Contas"; FinanceTab.CARDS -> "Cartões"; FinanceTab.RECURRING -> "Fixas"; FinanceTab.DEBTS -> "Dívidas" }
                     TextButton(onClick = { tab = item; showForm = false; message = null }, modifier = Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp, vertical = 4.dp)) {
                         Text(label, color = if(tab == item) Forest else Muted, fontSize = 10.sp, fontWeight = if(tab == item) FontWeight.Bold else FontWeight.Normal)
                     }
@@ -375,6 +376,30 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
                             }
                         }
                     }
+                }
+
+                FinanceTab.REPORTS -> {
+                    Text("Relatório mensal",fontSize=19.sp,fontWeight=FontWeight.Bold,color=Ink)
+                    OutlinedTextField(value=reportMonth,onValueChange={reportMonth=it},label={Text("Mês (AAAA-MM)")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                    val monthRows = transactions.filter { it.occurredOn.startsWith(reportMonth) }
+                    val monthIncome = monthRows.filter { it.kind=="income" }.sumOf { it.amountMinor }
+                    val monthExpenses = monthRows.filter { it.kind=="expense" }.sumOf { it.amountMinor }
+                    Surface(shape=RoundedCornerShape(16.dp),color=Forest,modifier=Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                            Text("Saldo do mês",color=Color.White.copy(alpha=.8f),fontSize=11.sp)
+                            Text(money(monthIncome-monthExpenses),color=Color.White,fontSize=26.sp,fontWeight=FontWeight.Bold)
+                            Text("Receitas: " + money(monthIncome),color=Color.White,fontSize=13.sp)
+                            Text("Despesas: " + money(monthExpenses),color=Color.White,fontSize=13.sp)
+                        }
+                    }
+                    Text(monthRows.size.toString()+" lançamentos no período",color=Muted,fontSize=12.sp)
+                    monthRows.forEach { item -> Surface(shape=RoundedCornerShape(12.dp),color=Color.White,modifier=Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(12.dp),horizontalArrangement=Arrangement.SpaceBetween) {
+                            Column(Modifier.weight(1f)){Text(item.description,color=Ink,fontSize=13.sp);Text(item.occurredOn,color=Muted,fontSize=10.sp)}
+                            Text((if(item.kind=="income") "+" else "-")+money(item.amountMinor),color=if(item.kind=="income") Forest else Color(0xFFB65A4A),fontWeight=FontWeight.Bold,fontSize=12.sp)
+                        }
+                    } }
+                    if(monthRows.isEmpty()&&!loading) Text("Nenhum lançamento encontrado para esse mês.",color=Muted,fontSize=12.sp)
                 }
                 FinanceTab.ACCOUNTS -> {
                     Text("Minhas contas",fontSize=19.sp,fontWeight=FontWeight.Bold,color=Ink)
