@@ -4,6 +4,7 @@ import com.nossofinanceiro.AppConfig
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.FlowType
+import io.github.jan.supabase.postgrest.Postgrest
 
 object SupabaseProvider {
     val client by lazy {
@@ -17,6 +18,7 @@ object SupabaseProvider {
             supabaseUrl = AppConfig.supabaseUrl,
             supabaseKey = AppConfig.supabasePublishableKey
         ) {
+            install(Postgrest)
             install(Auth) {
                 flowType = FlowType.PKCE
                 scheme = "nossofinanceiro"
