@@ -17,6 +17,10 @@ val supabasePublishableKey = localSecrets.getProperty("SUPABASE_PUBLISHABLE_KEY"
 
 kotlin {
     androidTarget()
+    wasmJs {
+        browser()
+        binaries.executable()
+    }
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
         target.binaries.framework {
             baseName = "Shared"
@@ -40,6 +44,9 @@ kotlin {
         }
         iosMain.dependencies {
             implementation("io.ktor:ktor-client-darwin:3.6.1")
+        }
+        wasmJsMain.dependencies {
+            implementation("io.ktor:ktor-client-js:3.6.1")
         }
     }
 }
