@@ -396,19 +396,21 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
                                         OutlinedTextField(value=transactionInstallments,onValueChange={transactionInstallments=it},label={Text("Parcelas (1 a 48)")},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
                                     }
                                 }
-                                Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+                                Row(horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically) {
                                     TextButton(onClick={photoPicker.launch()}) { Text("＋ Foto",color=Forest) }
                                     TextButton(onClick={audioPicker.launch()}) { Text("♫ Áudio",color=Forest) }
+                                    TextButton(onClick={pdfPicker.launch()}) { Text("＋ PDF",color=Forest) }
                                 }
                                 pendingAttachments.forEach { attachment ->
                                     Surface(shape=RoundedCornerShape(12.dp),color=Color.White) {
                                         Row(Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=7.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-                                            Text((if(attachment.mimeType.startsWith("image/")) "📷 " else "🎧 ")+attachment.name,fontSize=11.sp,color=Ink,modifier=Modifier.weight(1f))
+                                            Text((when { attachment.mimeType.startsWith("image/") -> "📷 "; attachment.mimeType == "application/pdf" -> "📄 "; else -> "🎧 " })+attachment.name,fontSize=11.sp,color=Ink,modifier=Modifier.weight(1f))
+                                            TextButton(enabled=analyzingAttachment==null,onClick={analyzeAttachment(attachment)}) { Text(if(analyzingAttachment==attachment.name) "Lendo..." else "Ler com IA",color=Forest,fontSize=10.sp) }
                                             TextButton(onClick={pendingAttachments=pendingAttachments.filterNot { it===attachment }}) { Text("Remover",color=Color(0xFFB3261E),fontSize=10.sp) }
                                         }
                                     }
                                 }
-                                Text("Os anexos serão enviados de forma privada junto com o lançamento.",fontSize=10.sp,color=Muted)
+                                Text("A IA pode ler fotos, áudios e PDFs de até 4 MB por análise. Confira os dados antes de salvar.",fontSize=10.sp,color=Muted)
                                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                                     TextButton(onClick={resetForm()}){Text("Cancelar")}
                                     Button(enabled=!busy && description.isNotBlank() && cents(amount)>0,onClick={
