@@ -7,6 +7,9 @@ struct iOSApp: App {
         WindowGroup {
             ComposeView()
                 .ignoresSafeArea()
+                .onOpenURL { url in
+                    MainViewControllerKt.handleAuthCallback(url: url as NSURL)
+                }
         }
     }
 }
