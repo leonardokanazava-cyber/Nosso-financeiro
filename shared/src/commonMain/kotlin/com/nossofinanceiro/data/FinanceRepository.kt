@@ -12,47 +12,93 @@ data class FinanceTransaction(
     val kind: String,
     val amountMinor: Long
 )
+data class FinanceAccount(val name: String, val type: String, val balanceMinor: Long)
+data class FinanceCard(val name: String, val issuer: String, val limitMinor: Long, val closingDay: Int, val dueDay: Int)
+data class FinanceDebt(val name: String, val creditor: String, val totalMinor: Long, val remainingMinor: Long, val installmentsLeft: Int)
+data class RecurringExpense(val name: String, val amountMinor: Long, val dueDay: Int, val paymentMethod: String)
 
 class FinanceRepository {
     private val client get() = SupabaseProvider.client
-
     private suspend fun workspaceId(): String {
-        val userId = client.auth.currentSessionOrNull()?.user?.id
-            ?: error("Sua sessão expirou. Entre novamente.")
+        val userId = client.auth.currentSessionOrNull()?.user?.id ?: error("Sua sessão expirou. Entre novamente.")
         val memberships = client.postgrest["workspace_members"].select {
             filter { eq("user_id", userId) }
         }.decodeList<JsonObject>()
         return memberships.firstOrNull()?.get("workspace_id")?.toString()?.trim('"')
             ?: error("Não encontramos seu espaço financeiro. Saia e entre novamente.")
     }
+    private fun JsonObject.str(key: String, fallback: String = "") = this[key]?.toString()?.trim('"') ?: fallback
+    private fun JsonObject.long(key: String) = this[key]?.toString()?.toLongOrNull() ?: 0L
+    private fun JsonObject.int(key: String) = this[key]?.toString()?.toIntOrNull() ?: 0
 
     suspend fun recentTransactions(): List<FinanceTransaction> {
         val workspace = workspaceId()
         val rows = client.postgrest["transactions"].select {
             filter { eq("workspace_id", workspace) }
             order("occurred_on", Order.DESCENDING)
-            limit(30)
+            limit(100)
         }.decodeList<JsonObject>()
         return rows.mapNotNull { row ->
-            val description = row["description"]?.toString()?.trim('"') ?: return@mapNotNull null
-            val kind = row["kind"]?.toString()?.trim('"') ?: "expense"
-            val amount = row["amount_minor"]?.toString()?.toLongOrNull() ?: 0L
-            FinanceTransaction(description, kind, amount)
+            val description = row.str("description").ifBlank { return@mapNotNull null }
+            FinanceTransaction(description, row.str("kind", "expense"), row.long("amount_minor"))
         }
     }
-
     suspend fun addTransaction(description: String, amountMinor: Long, kind: String) {
         require(description.isNotBlank()) { "Informe uma descrição." }
         require(amountMinor > 0) { "Informe um valor maior que zero." }
-        val workspace = workspaceId()
+        require(kind in listOf("income", "expense")) { "Tipo de lançamento inválido." }
         client.postgrest["transactions"].insert(buildJsonObject {
-            put("workspace_id", workspace)
-            put("description", description.trim())
-            put("amount_minor", amountMinor)
-            put("kind", kind)
-            put("status", "confirmed")
-            put("person_scope", "personal")
-            put("installments", 1)
+            put("workspace_id", workspaceId()); put("description", description.trim())
+            put("amount_minor", amountMinor); put("kind", kind); put("status", "confirmed")
+            put("person_scope", "personal"); put("installments", 1)
+        })
+    }
+    suspend fun accounts(): List<FinanceAccount> {
+        val w=workspaceId()
+        return client.postgrest["financial_accounts"].select { filter { eq("workspace_id",w); eq("is_active",true) } }
+            .decodeList<JsonObject>().map { FinanceAccount(it.str("name"),it.str("account_type"),it.long("opening_balance_minor")) }
+    }
+    suspend fun addAccount(name:String,type:String,balanceMinor:Long) {
+        require(name.isNotBlank() && balanceMinor>=0)
+        client.postgrest["financial_accounts"].insert(buildJsonObject {
+            put("workspace_id",workspaceId());put("name",name.trim());put("account_type",type)
+            put("opening_balance_minor",balanceMinor);put("currency_code","BRL");put("is_active",true)
+        })
+    }
+    suspend fun cards(): List<FinanceCard> {
+        val w=workspaceId()
+        return client.postgrest["cards"].select { filter { eq("workspace_id",w);eq("is_active",true) } }
+            .decodeList<JsonObject>().map { FinanceCard(it.str("name"),it.str("issuer"),it.long("credit_limit_minor"),it.int("closing_day"),it.int("due_day")) }
+    }
+    suspend fun addCard(name:String,issuer:String,limitMinor:Long,closing:Int,due:Int) {
+        require(name.isNotBlank() && limitMinor>0 && closing in 1..31 && due in 1..31)
+        client.postgrest["cards"].insert(buildJsonObject {
+            put("workspace_id",workspaceId());put("name",name.trim());put("issuer",issuer.trim())
+            put("credit_limit_minor",limitMinor);put("closing_day",closing);put("due_day",due);put("is_active",true)
+        })
+    }
+    suspend fun recurringExpenses(): List<RecurringExpense> {
+        val w=workspaceId()
+        return client.postgrest["recurring_expenses"].select { filter { eq("workspace_id",w);eq("is_active",true) } }
+            .decodeList<JsonObject>().map { RecurringExpense(it.str("name"),it.long("amount_minor"),it.int("due_day"),it.str("payment_method")) }
+    }
+    suspend fun addRecurring(name:String,amount:Long,dueDay:Int,payment:String) {
+        require(name.isNotBlank() && amount>0 && dueDay in 1..31)
+        client.postgrest["recurring_expenses"].insert(buildJsonObject {
+            put("workspace_id",workspaceId());put("name",name.trim());put("amount_minor",amount)
+            put("due_day",dueDay);put("payment_method",payment);put("is_active",true)
+        })
+    }
+    suspend fun debts(): List<FinanceDebt> {
+        val w=workspaceId()
+        return client.postgrest["debts"].select { filter { eq("workspace_id",w);eq("status","open") } }
+            .decodeList<JsonObject>().map { FinanceDebt(it.str("name"),it.str("creditor"),it.long("total_minor"),it.long("remaining_minor"),it.int("remaining_installments")) }
+    }
+    suspend fun addDebt(name:String,creditor:String,total:Long,remaining:Long,installments:Int) {
+        require(name.isNotBlank() && total>0 && remaining in 0..total && installments>=0)
+        client.postgrest["debts"].insert(buildJsonObject {
+            put("workspace_id",workspaceId());put("name",name.trim());put("creditor",creditor.trim())
+            put("total_minor",total);put("remaining_minor",remaining);put("remaining_installments",installments);put("status","open")
         })
     }
 }
