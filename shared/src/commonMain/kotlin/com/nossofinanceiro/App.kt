@@ -299,9 +299,9 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
             catch (e: Throwable) { message = e.message ?: "Não foi possível ler a foto." }
         }
     }
-    val audioPicker = rememberFilePickerLauncher(type = FileKitType.File(extensions = listOf("m4a", "mp3", "wav", "aac", "ogg", "webm")), onError = { message = it.message }) { file ->
+    val audioPicker = rememberFilePickerLauncher(type = FileKitType.File(extensions = listOf("m4a", "mp3", "wav", "webm")), onError = { message = it.message }) { file ->
         if (file != null) scope.launch {
-            try { pendingAttachments = pendingAttachments + PendingAttachment(file.name, when(file.name.substringAfterLast('.', "").lowercase()) { "mp3" -> "audio/mpeg"; "wav" -> "audio/wav"; "aac" -> "audio/aac"; "ogg" -> "audio/ogg"; "webm" -> "audio/webm"; else -> "audio/mp4" }, file.readBytes()) }
+            try { pendingAttachments = pendingAttachments + PendingAttachment(file.name, when(file.name.substringAfterLast('.', "").lowercase()) { "mp3" -> "audio/mpeg"; "wav" -> "audio/wav"; "webm" -> "audio/webm"; else -> "audio/mp4" }, file.readBytes()) }
             catch (e: Throwable) { message = e.message ?: "Não foi possível ler o áudio." }
         }
     }
