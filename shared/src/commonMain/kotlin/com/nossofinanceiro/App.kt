@@ -419,16 +419,6 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
                     }
                 }
             }
-            if (!desktopLayout) {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf(FinanceTab.HOME, FinanceTab.REPORTS, FinanceTab.ACCOUNTS, FinanceTab.CARDS, FinanceTab.RECURRING, FinanceTab.DEBTS).forEach { item ->
-                        val label = when(item) { FinanceTab.HOME -> "Início"; FinanceTab.REPORTS -> "Relatórios"; FinanceTab.ACCOUNTS -> "Contas"; FinanceTab.CARDS -> "Cartões"; FinanceTab.RECURRING -> "Fixas"; FinanceTab.DEBTS -> "Dívidas" }
-                        TextButton(onClick = { tab = item; showForm = false; message = null }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
-                            Text(label, color = if(tab == item) Forest else Muted, fontSize = 10.sp, fontWeight = if(tab == item) FontWeight.Bold else FontWeight.Normal)
-                        }
-                    }
-                }
-            }
             if (message != null) Text(message!!, color = Color(0xFFB3261E), fontSize = 12.sp)
             when(tab) {
                 FinanceTab.HOME -> {
@@ -663,6 +653,15 @@ FinanceTab.REPORTS -> {
                     }
                     debts.forEach { d -> Surface(shape=RoundedCornerShape(14.dp),color=Color.White,modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(14.dp)){Text(d.name,fontWeight=FontWeight.SemiBold,color=Ink);Text(d.creditor,color=Muted,fontSize=11.sp);Text("Restante: ${money(d.remainingMinor)} • ${d.installmentsLeft} parcelas",fontSize=12.sp,color=Ink)} } }
                     if(debts.isEmpty()&&!loading) Text("Nenhuma dívida em aberto cadastrada.",color=Muted)
+                }
+            }
+            if (!desktopLayout) {
+                Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(18.dp)).padding(vertical=5.dp), horizontalArrangement=Arrangement.SpaceEvenly, verticalAlignment=Alignment.CenterVertically) {
+                    listOf(FinanceTab.HOME to "⌂\nInício", FinanceTab.REPORTS to "☷\nLançamentos", FinanceTab.ACCOUNTS to "◉\nContas", FinanceTab.CARDS to "▣\nCartões", FinanceTab.DEBTS to "⚙\nMais").forEach { (destination, label) ->
+                        TextButton(onClick={tab=destination;showForm=false;showAssistant=false;message=null}, contentPadding=androidx.compose.foundation.layout.PaddingValues(horizontal=3.dp,vertical=3.dp)) {
+                            Text(label, color=if(tab==destination) Forest else Muted, fontSize=9.sp, fontWeight=if(tab==destination) FontWeight.Bold else FontWeight.Normal)
+                        }
+                    }
                 }
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
