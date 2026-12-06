@@ -270,8 +270,6 @@ private fun AuthRoot() {
             }
             Spacer(Modifier.height(18.dp))
             Text("Seus dados financeiros são protegidos por acesso individual.", color = Muted, fontSize = 11.sp)
-                }
-            }
         }
     }
 }
@@ -510,7 +508,7 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
                                     }
                                     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
                                         OutlinedTextField(value=chatInput,onValueChange={chatInput=it},modifier=Modifier.weight(1f),placeholder={Text("Digite uma mensagem…",fontSize=12.sp)},singleLine=true,shape=RoundedCornerShape(16.dp),enabled=!chatBusy)
-                                        Button(onClick={sendAssistantMessage},enabled=!chatBusy&&chatInput.isNotBlank(),modifier=Modifier.size(48.dp),shape=CircleShape,contentPadding=androidx.compose.foundation.layout.PaddingValues(0.dp),colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text("➤",fontSize=18.sp)}
+                                        Button(onClick={sendAssistantMessage()},enabled=!chatBusy&&chatInput.isNotBlank(),modifier=Modifier.size(48.dp),shape=CircleShape,contentPadding=androidx.compose.foundation.layout.PaddingValues(0.dp),colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text("➤",fontSize=18.sp)}
                                     }
                                     Text("O assistente pergunta e pede sua confirmação antes de registrar.",fontSize=9.sp,color=Muted)
                                 }
