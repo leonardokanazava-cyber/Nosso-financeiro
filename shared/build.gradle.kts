@@ -53,7 +53,7 @@ kotlin {
 
 android {
     namespace = "com.nossofinanceiro.shared"
-    compileSdk = 36
+    compileSdk = 37
     defaultConfig {
         minSdk = 26
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
