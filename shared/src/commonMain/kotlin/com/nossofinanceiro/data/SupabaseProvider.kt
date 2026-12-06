@@ -2,8 +2,8 @@ package com.nossofinanceiro.data
 
 import com.nossofinanceiro.AppConfig
 import io.github.jan.supabase.createSupabaseClient
-import io.github.jan.supabase.gotrue.Auth
-import io.github.jan.supabase.gotrue.FlowType
+import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.FlowType
 
 object SupabaseProvider {
     val client by lazy {
