@@ -3,7 +3,6 @@ package com.nossofinanceiro.data
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
-import io.github.jan.supabase.postgrest.query.filter.eq
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -21,7 +20,7 @@ class FinanceRepository {
         val userId = client.auth.currentSessionOrNull()?.user?.id
             ?: error("Sua sessão expirou. Entre novamente.")
         val memberships = client.postgrest["workspace_members"].select {
-            eq("user_id", userId)
+            filter { eq("user_id", userId) }
         }.decodeList<JsonObject>()
         return memberships.firstOrNull()?.get("workspace_id")?.toString()?.trim('"')
             ?: error("Não encontramos seu espaço financeiro. Saia e entre novamente.")
@@ -30,7 +29,7 @@ class FinanceRepository {
     suspend fun recentTransactions(): List<FinanceTransaction> {
         val workspace = workspaceId()
         val rows = client.postgrest["transactions"].select {
-            eq("workspace_id", workspace)
+            filter { eq("workspace_id", workspace) }
             order("occurred_on", Order.DESCENDING)
             limit(30)
         }.decodeList<JsonObject>()
