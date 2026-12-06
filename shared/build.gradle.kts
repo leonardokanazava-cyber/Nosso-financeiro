@@ -1,0 +1,42 @@
+plugins {
+    kotlin("multiplatform")
+    kotlin("plugin.serialization")
+    id("com.android.library")
+    id("org.jetbrains.compose")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+kotlin {
+    androidTarget()
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "Shared"
+            isStatic = true
+        }
+    }
+
+    sourceSets {
+        commonMain.dependencies {
+            implementation(compose.runtime)
+            implementation(compose.foundation)
+            implementation(compose.material3)
+            implementation(compose.ui)
+            implementation(compose.components.resources)
+            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+            implementation("io.github.jan-tennert.supabase:auth-kt:3.9.0")
+            implementation("io.ktor:ktor-client-core:3.6.1")
+        }
+        androidMain.dependencies {
+            implementation("io.ktor:ktor-client-okhttp:3.6.1")
+        }
+        iosMain.dependencies {
+            implementation("io.ktor:ktor-client-darwin:3.6.1")
+        }
+    }
+}
+
+android {
+    namespace = "com.nossofinanceiro.shared"
+    compileSdk = 36
+    defaultConfig { minSdk = 26 }
+}
