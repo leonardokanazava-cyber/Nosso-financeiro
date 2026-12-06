@@ -46,16 +46,19 @@ class FinanceRepository {
             FinanceTransaction(description, row.str("kind", "expense"), row.long("amount_minor"), row.str("occurred_on"), row.int("installments").coerceAtLeast(1))
         }
     }
-    suspend fun addTransaction(description: String, amountMinor: Long, kind: String, installments: Int = 1) {
+    suspend fun addTransaction(description: String, amountMinor: Long, kind: String, installments: Int = 1): String {
         require(description.isNotBlank()) { "Informe uma descrição." }
         require(amountMinor > 0) { "Informe um valor maior que zero." }
         require(kind in listOf("income", "expense")) { "Tipo de lançamento inválido." }
         require(installments in 1..48) { "Informe de 1 a 48 parcelas." }
+        val randomHex = kotlin.random.Random.nextLong().toULong().toString(16).padStart(16, '0') + kotlin.random.Random.nextLong().toULong().toString(16).padStart(16, '0')
+        val transactionId = randomHex.substring(0,8)+"-"+randomHex.substring(8,12)+"-4"+randomHex.substring(13,16)+"-a"+randomHex.substring(17,20)+"-"+randomHex.substring(20,32)
         client.postgrest["transactions"].insert(buildJsonObject {
-            put("workspace_id", workspaceId()); put("description", description.trim())
+            put("id", transactionId); put("workspace_id", workspaceId()); put("description", description.trim())
             put("amount_minor", amountMinor); put("kind", kind); put("status", "confirmed")
             put("person_scope", "personal"); put("installments", installments)
         })
+        return transactionId
     }
     suspend fun accounts(): List<FinanceAccount> {
         val w=workspaceId()
