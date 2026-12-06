@@ -388,116 +388,143 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
             if (message != null) Text(message!!, color = Color(0xFFB3261E), fontSize = 12.sp)
             when(tab) {
                 FinanceTab.HOME -> {
-                    Surface(shape = RoundedCornerShape(20.dp), color = Forest, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Text("SALDO REGISTRADO", color = Color.White.copy(alpha=.78f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                            Text(if(loading) "Carregando..." else money(balance), color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                                Column { Text("Receitas", color=Color.White.copy(alpha=.75f),fontSize=11.sp); Text(money(income),color=Color.White,fontWeight=FontWeight.SemiBold) }
-                                Column { Text("Despesas", color=Color.White.copy(alpha=.75f),fontSize=11.sp); Text(money(expenses),color=Color.White,fontWeight=FontWeight.SemiBold) }
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val wide = maxWidth >= 760.dp
+                        @Composable fun BalanceCard() {
+                            Surface(shape=RoundedCornerShape(26.dp),color=Forest,modifier=Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(22.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                                    Text("SALDO ATUAL",color=Color.White.copy(alpha=.78f),fontSize=11.sp,fontWeight=FontWeight.SemiBold)
+                                    Text(if(loading) "Carregando..." else money(balance),color=Color.White,fontSize=32.sp,fontWeight=FontWeight.Bold)
+                                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                                        Column(Modifier.weight(1f)) { Text("Entradas",color=Color.White.copy(alpha=.78f),fontSize=12.sp); Text(money(income),color=Color.White,fontWeight=FontWeight.Bold,fontSize=17.sp) }
+                                        Column(Modifier.weight(1f)) { Text("Saídas",color=Color.White.copy(alpha=.78f),fontSize=12.sp); Text(money(expenses),color=Color.White,fontWeight=FontWeight.Bold,fontSize=17.sp) }
+                                    }
+                                }
                             }
                         }
-                    }
-                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()) {
-                        Button(onClick={kind="income";showForm=true},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text("+ Receita")}
-                        Button(onClick={kind="expense";showForm=true},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFB65A4A))){Text("+ Despesa")}
-                    }
-                    if(showForm) {
-                        Surface(shape=RoundedCornerShape(22.dp),color=Color(0xFFEAF3EE),modifier=Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                                Text("Novo registro",fontSize=17.sp,fontWeight=FontWeight.Bold,color=Ink)
-                                Surface(shape=RoundedCornerShape(16.dp),color=Color.White,modifier=Modifier.align(Alignment.Start)) {
-                                    Text(if(kind=="income") "Vamos registrar uma entrada. Qual foi o valor recebido?" else "Me conte sobre essa despesa. Você pode escrever, anexar uma foto ou escolher um áudio.",modifier=Modifier.padding(12.dp),fontSize=12.sp,color=Ink)
+                        @Composable fun QuickActions() {
+                            Row(horizontalArrangement=Arrangement.spacedBy(9.dp),modifier=Modifier.fillMaxWidth()) {
+                                Button(onClick={kind="income";showForm=true},modifier=Modifier.weight(1f).height(50.dp),shape=RoundedCornerShape(16.dp),colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text("+ Receita")}
+                                Button(onClick={kind="expense";showForm=true},modifier=Modifier.weight(1f).height(50.dp),shape=RoundedCornerShape(16.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFB65A4A))){Text("+ Despesa")}
+                            }
+                        }
+                        @Composable fun AssistantCard() {
+                            Surface(shape=RoundedCornerShape(22.dp),color=Color.White,modifier=Modifier.fillMaxWidth(),shadowElevation=2.dp) {
+                                Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)) {
+                                        Box(Modifier.size(42.dp).background(Color(0xFFE4F3EC),CircleShape),contentAlignment=Alignment.Center){Text("✦",color=Forest,fontSize=22.sp)}
+                                        Column { Text("Assistente financeiro",fontWeight=FontWeight.Bold,color=Ink,fontSize=16.sp); Text("Organize seus registros com ajuda da IA",color=Muted,fontSize=11.sp) }
+                                    }
+                                    Surface(shape=RoundedCornerShape(15.dp),color=Color(0xFFF3F6F4),modifier=Modifier.fillMaxWidth()) {
+                                        Text("Olá! Posso ajudar a registrar receitas e despesas. Envie um comprovante, um áudio gravado ou um extrato em PDF para analisar.",Modifier.padding(13.dp),fontSize=12.sp,color=Ink)
+                                    }
+                                    Row(horizontalArrangement=Arrangement.spacedBy(7.dp),modifier=Modifier.fillMaxWidth()) {
+                                        Button(onClick={photoPicker.launch()},modifier=Modifier.weight(1f),contentPadding=androidx.compose.foundation.layout.PaddingValues(horizontal=3.dp,vertical=10.dp),shape=RoundedCornerShape(13.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFE7F0FA),contentColor=Color(0xFF245D96))){Text("📷 Foto",fontSize=11.sp)}
+                                        Button(onClick={audioPicker.launch()},modifier=Modifier.weight(1f),contentPadding=androidx.compose.foundation.layout.PaddingValues(horizontal=3.dp,vertical=10.dp),shape=RoundedCornerShape(13.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFF0EAFE),contentColor=Color(0xFF6842A8))){Text("🎙 Áudio",fontSize=11.sp)}
+                                        Button(onClick={pdfPicker.launch()},modifier=Modifier.weight(1f),contentPadding=androidx.compose.foundation.layout.PaddingValues(horizontal=3.dp,vertical=10.dp),shape=RoundedCornerShape(13.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFFFF0E5),contentColor=Color(0xFFA34E25))){Text("📄 PDF",fontSize=11.sp)}
+                                    }
+                                    pendingAttachments.forEach { attachment ->
+                                        Row(Modifier.fillMaxWidth().background(Canvas,RoundedCornerShape(10.dp)).padding(8.dp),verticalAlignment=Alignment.CenterVertically) {
+                                            Text(attachment.name,Modifier.weight(1f),fontSize=10.sp,color=Ink)
+                                            TextButton(enabled=analyzingAttachment==null,onClick={analyzeAttachment(attachment)}){Text(if(analyzingAttachment==attachment.name) "Lendo..." else "Analisar",fontSize=10.sp,color=Forest)}
+                                            TextButton(onClick={pendingAttachments=pendingAttachments.filterNot{it===attachment}}){Text("×",color=Muted)}
+                                        }
+                                    }
+                                    Text("Arquivos de até 15 MB. A IA sugere os dados; você confirma antes de salvar.",fontSize=10.sp,color=Muted)
+                                    Button(onClick={kind="expense";showForm=true},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(13.dp),colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text("Registrar lançamento")}
                                 }
-                                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                    Button(onClick={kind="expense"},colors=ButtonDefaults.buttonColors(containerColor=if(kind=="expense") Color(0xFFB65A4A) else Color(0xFFDCE7E0))) { Text("Despesa",color=if(kind=="expense") Color.White else Ink) }
-                                    Button(onClick={kind="income"},colors=ButtonDefaults.buttonColors(containerColor=if(kind=="income") Forest else Color(0xFFDCE7E0))) { Text("Entrada",color=if(kind=="income") Color.White else Ink) }
+                            }
+                        }
+                        @Composable fun FlowCard() {
+                            Surface(shape=RoundedCornerShape(20.dp),color=Color.White,modifier=Modifier.fillMaxWidth(),shadowElevation=1.dp) {
+                                Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                                    Text("Fluxo financeiro",fontSize=15.sp,fontWeight=FontWeight.Bold,color=Ink)
+                                    val total=maxOf(income,expenses,1L).toFloat()
+                                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+                                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                                            Text("Entradas",fontSize=11.sp,color=Muted)
+                                            Box(Modifier.fillMaxWidth().height(10.dp).background(Color(0xFFE7EEE9),RoundedCornerShape(8.dp))) { Box(Modifier.fillMaxWidth((income.toFloat()/total).coerceIn(0f,1f)).height(10.dp).background(Color(0xFF28A879),RoundedCornerShape(8.dp))) }
+                                            Text(money(income),fontSize=12.sp,fontWeight=FontWeight.SemiBold,color=Forest)
+                                        }
+                                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                                            Text("Saídas",fontSize=11.sp,color=Muted)
+                                            Box(Modifier.fillMaxWidth().height(10.dp).background(Color(0xFFF4E8E5),RoundedCornerShape(8.dp))) { Box(Modifier.fillMaxWidth((expenses.toFloat()/total).coerceIn(0f,1f)).height(10.dp).background(Color(0xFFCF7664),RoundedCornerShape(8.dp))) }
+                                            Text(money(expenses),fontSize=12.sp,fontWeight=FontWeight.SemiBold,color=Color(0xFFB65A4A))
+                                        }
+                                    }
                                 }
-                                Surface(shape=RoundedCornerShape(16.dp),color=Color.White,modifier=Modifier.fillMaxWidth()) {
-                                    Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                                        Text("Você",fontSize=10.sp,color=Forest,fontWeight=FontWeight.Bold)
-                                        OutlinedTextField(value=description,onValueChange={description=it},label={Text("Ex.: mercado, salário, combustível...")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                            }
+                        }
+                        @Composable fun RecentTransactions() {
+                            Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                                    Text("Lançamentos recentes",fontSize=17.sp,fontWeight=FontWeight.Bold,color=Ink)
+                                    TextButton(onClick={tab=FinanceTab.REPORTS}){Text("Ver todos ›",color=Forest,fontSize=11.sp)}
+                                }
+                                if(loading) Box(Modifier.fillMaxWidth().padding(16.dp),contentAlignment=Alignment.Center){CircularProgressIndicator(color=Forest)}
+                                else if(transactions.isEmpty()) Text("Ainda não há lançamentos. Registre sua primeira receita ou despesa.",color=Muted,fontSize=12.sp)
+                                else transactions.take(6).forEach { item ->
+                                    Surface(shape=RoundedCornerShape(15.dp),color=Color.White,modifier=Modifier.fillMaxWidth()) {
+                                        Row(Modifier.padding(13.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                                            Row(Modifier.weight(1f),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                                                Box(Modifier.size(34.dp).background(if(item.kind=="income") Color(0xFFE4F5EB) else Color(0xFFFFECE9),CircleShape),contentAlignment=Alignment.Center){Text(if(item.kind=="income") "↗" else "↘",color=if(item.kind=="income") Forest else Color(0xFFB65A4A),fontSize=18.sp)}
+                                                Column { Text(item.description,color=Ink,fontSize=13.sp,fontWeight=FontWeight.SemiBold); Text(if(item.kind=="income") "Receita" else "Despesa",color=Muted,fontSize=10.sp) }
+                                            }
+                                            Text((if(item.kind=="income") "+" else "-")+money(item.amountMinor),color=if(item.kind=="income") Forest else Color(0xFFB65A4A),fontWeight=FontWeight.Bold,fontSize=12.sp)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Column(verticalArrangement=Arrangement.spacedBy(13.dp),modifier=Modifier.fillMaxWidth()) {
+                            if(wide) {
+                                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(16.dp),verticalAlignment=Alignment.Top) {
+                                    Column(Modifier.weight(1.35f),verticalArrangement=Arrangement.spacedBy(13.dp)) {
+                                        BalanceCard(); QuickActions(); FlowCard(); RecentTransactions()
+                                    }
+                                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(13.dp)) { AssistantCard() }
+                                }
+                            } else {
+                                BalanceCard(); QuickActions(); AssistantCard(); FlowCard(); RecentTransactions()
+                            }
+                            if(showForm) {
+                                Surface(shape=RoundedCornerShape(22.dp),color=Color(0xFFEAF3EE),modifier=Modifier.fillMaxWidth()) {
+                                    Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                                        Text("Novo registro",fontSize=17.sp,fontWeight=FontWeight.Bold,color=Ink)
+                                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                            Button(onClick={kind="expense"},colors=ButtonDefaults.buttonColors(containerColor=if(kind=="expense") Color(0xFFB65A4A) else Color(0xFFDCE7E0))){Text("Despesa",color=if(kind=="expense") Color.White else Ink)}
+                                            Button(onClick={kind="income"},colors=ButtonDefaults.buttonColors(containerColor=if(kind=="income") Forest else Color(0xFFDCE7E0))){Text("Entrada",color=if(kind=="income") Color.White else Ink)}
+                                        }
+                                        OutlinedTextField(value=description,onValueChange={description=it},label={Text("Descrição")},modifier=Modifier.fillMaxWidth(),singleLine=true)
                                         OutlinedTextField(value=amount,onValueChange={amount=it},label={Text("Valor em reais (R$)")},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
                                         OutlinedTextField(value=transactionInstallments,onValueChange={transactionInstallments=it},label={Text("Parcelas (1 a 48)")},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
-                                    }
-                                }
-                                Text("Anexos da conversa",fontSize=12.sp,fontWeight=FontWeight.SemiBold,color=Ink)
-                                Row(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth()) {
-                                    Button(onClick={photoPicker.launch()},modifier=Modifier.weight(1f),contentPadding=androidx.compose.foundation.layout.PaddingValues(horizontal=4.dp,vertical=9.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFE7F0FA),contentColor=Color(0xFF245D96))) { Text("📷 Foto",fontSize=11.sp,fontWeight=FontWeight.SemiBold) }
-                                    Button(onClick={audioPicker.launch()},modifier=Modifier.weight(1f),contentPadding=androidx.compose.foundation.layout.PaddingValues(horizontal=4.dp,vertical=9.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFF0EAFE),contentColor=Color(0xFF6842A8))) { Text("🎙 Áudio",fontSize=11.sp,fontWeight=FontWeight.SemiBold) }
-                                    Button(onClick={pdfPicker.launch()},modifier=Modifier.weight(1f),contentPadding=androidx.compose.foundation.layout.PaddingValues(horizontal=4.dp,vertical=9.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFFFF0E5),contentColor=Color(0xFFA34E25))) { Text("📄 PDF",fontSize=11.sp,fontWeight=FontWeight.SemiBold) }
-                                }
-                                pendingAttachments.forEach { attachment ->
-                                    Surface(shape=RoundedCornerShape(12.dp),color=Color.White) {
-                                        Row(Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=7.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-                                            Text((when { attachment.mimeType.startsWith("image/") -> "📷 "; attachment.mimeType == "application/pdf" -> "📄 "; else -> "🎧 " })+attachment.name,fontSize=11.sp,color=Ink,modifier=Modifier.weight(1f))
-                                            TextButton(enabled=analyzingAttachment==null,onClick={analyzeAttachment(attachment)}) { Text(if(analyzingAttachment==attachment.name) "Lendo..." else "Ler com IA",color=Forest,fontSize=10.sp) }
-                                            TextButton(onClick={pendingAttachments=pendingAttachments.filterNot { it===attachment }}) { Text("Remover",color=Color(0xFFB3261E),fontSize=10.sp) }
+                                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                            TextButton(onClick={resetForm()}){Text("Cancelar")}
+                                            Button(enabled=!busy&&description.isNotBlank()&&cents(amount)>0,onClick={
+                                                scope.launch { busy=true;try{val transactionId=repository.addTransaction(description,cents(amount),kind,transactionInstallments.toIntOrNull()?:1);pendingAttachments.forEach{repository.uploadTransactionAttachment(transactionId,it.name,it.mimeType,it.bytes)};transactionInstallments="1";resetForm();refresh()}catch(e:Throwable){message=e.message?:"Não foi possível salvar o registro."}finally{busy=false} }
+                                            },colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text(if(busy)"Salvando..." else "Salvar lançamento")}
                                         }
                                     }
-                                }
-                                Text("Foto: comprovantes e recibos • Áudio: escolha um arquivo gravado • PDF: extratos. Limite de 15 MB por arquivo. A leitura não salva nada sem sua confirmação.",fontSize=10.sp,color=Muted)
-                                if (aiSummary != null) {
-                                    Surface(shape=RoundedCornerShape(14.dp),color=Color.White,modifier=Modifier.fillMaxWidth()) {
-                                        Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                                            Text("Leitura da IA",fontWeight=FontWeight.Bold,color=Forest,fontSize=13.sp)
-                                            Text(aiSummary!!,fontSize=12.sp,color=Ink)
-                                            aiWarnings.forEach { warning -> Text("Atenção: " + warning,fontSize=10.sp,color=Color(0xFF9A5B00)) }
-                                            aiSuggestions.forEachIndexed { index, suggestion ->
-                                                Surface(shape=RoundedCornerShape(10.dp),color=Color(0xFFF3F7F4),modifier=Modifier.fillMaxWidth()) {
-                                                    Column(Modifier.padding(9.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                                                        OutlinedTextField(value=suggestion.description,onValueChange={ value -> aiSuggestions=aiSuggestions.toMutableList().also { it[index]=suggestion.copy(description=value) } },label={Text("Descrição")},modifier=Modifier.fillMaxWidth(),singleLine=true)
-                                                        OutlinedTextField(value=suggestion.amount.toString(),onValueChange={ value -> aiSuggestions=aiSuggestions.toMutableList().also { it[index]=suggestion.copy(amount=value.replace(",",".").toDoubleOrNull() ?: 0.0) } },label={Text("Valor (R$)")},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
-                                                        OutlinedTextField(value=suggestion.date.orEmpty(),onValueChange={ value -> aiSuggestions=aiSuggestions.toMutableList().also { it[index]=suggestion.copy(date=value.ifBlank { null }) } },label={Text("Data (AAAA-MM-DD)")},modifier=Modifier.fillMaxWidth(),singleLine=true)
-                                                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                                            TextButton(onClick={aiSuggestions=aiSuggestions.toMutableList().also { it[index]=suggestion.copy(kind="expense") }}) { Text(if(suggestion.kind=="expense") "✓ Despesa" else "Despesa",color=if(suggestion.kind=="expense") Forest else Muted) }
-                                                            TextButton(onClick={aiSuggestions=aiSuggestions.toMutableList().also { it[index]=suggestion.copy(kind="income") }}) { Text(if(suggestion.kind=="income") "✓ Entrada" else "Entrada",color=if(suggestion.kind=="income") Forest else Muted) }
-                                                        }
-                                                        if(!suggestion.merchant.isNullOrBlank()) Text("Estabelecimento: "+suggestion.merchant,fontSize=10.sp,color=Muted)
-                                                        Text("Confiança da leitura: "+suggestion.confidence,fontSize=10.sp,color=Muted)
-                                                        Button(enabled=!busy&&suggestion.description.isNotBlank()&&suggestion.amount>0,onClick={
-                                                            scope.launch {
-                                                                busy=true
-                                                                try {
-                                                                    val centsValue=(suggestion.amount*100).toLong()
-                                                                    val id=repository.addTransaction(suggestion.description,centsValue,suggestion.kind,1,suggestion.date)
-                                                                    if (index == 0) pendingAttachments.firstOrNull()?.let { repository.uploadTransactionAttachment(id,it.name,it.mimeType,it.bytes) }
-                                                                    aiSuggestions=aiSuggestions.filterIndexed { i,_ -> i!=index }
-                                                                    message="Lançamento confirmado e salvo."
-                                                                    refresh()
-                                                                } catch(e:Throwable) { message=e.message ?: "Não foi possível salvar a sugestão." }
-                                                                finally { busy=false }
-                                                            }
-                                                        },colors=ButtonDefaults.buttonColors(containerColor=Forest)) { Text("Confirmar e salvar") }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                    TextButton(onClick={resetForm()}){Text("Cancelar")}
-                                    Button(enabled=!busy && description.isNotBlank() && cents(amount)>0,onClick={
-                                        scope.launch { busy=true; try { val transactionId=repository.addTransaction(description,cents(amount),kind,transactionInstallments.toIntOrNull() ?: 1); pendingAttachments.forEach { repository.uploadTransactionAttachment(transactionId,it.name,it.mimeType,it.bytes) };transactionInstallments="1";resetForm();refresh() } catch(e:Throwable){message=e.message ?: "Não foi possível salvar o registro."} finally{busy=false} }
-                                    },colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text(if(busy)"Enviando..." else "Enviar registro")}
                                 }
                             }
-                        }
-                    }
-                    Text("Últimos lançamentos",fontSize=16.sp,fontWeight=FontWeight.Bold,color=Ink)
-                    if(loading) Box(Modifier.fillMaxWidth().padding(16.dp),contentAlignment=Alignment.Center){CircularProgressIndicator(color=Forest)}
-                    else if(transactions.isEmpty()) Text("Ainda não há lançamentos. Registre sua primeira receita ou despesa.",color=Muted,fontSize=12.sp)
-                    else transactions.take(12).forEach { item ->
-                        Surface(shape=RoundedCornerShape(13.dp),color=Color.White,modifier=Modifier.fillMaxWidth()) {
-                            Row(Modifier.padding(12.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)){Text(item.description,color=Ink,fontSize=13.sp);if(item.installments>1) Text(item.installments.toString()+" parcelas",color=Muted,fontSize=10.sp)}
-                                Text((if(item.kind=="income") "+" else "-")+money(item.amountMinor),color=if(item.kind=="income") Forest else Color(0xFFB65A4A),fontWeight=FontWeight.Bold,fontSize=12.sp)
+                            if(aiSummary!=null) Surface(shape=RoundedCornerShape(16.dp),color=Color.White,modifier=Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(13.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                                    Text("Leitura da IA",fontWeight=FontWeight.Bold,color=Forest)
+                                    Text(aiSummary!!,fontSize=12.sp,color=Ink)
+                                    aiWarnings.forEach{Text("Atenção: "+it,fontSize=10.sp,color=Color(0xFF9A5B00))}
+                                    aiSuggestions.forEachIndexed{index,suggestion ->
+                                        Text(suggestion.description+" • "+money((suggestion.amount*100).toLong()),fontSize=12.sp,color=Ink)
+                                        Button(enabled=!busy&&suggestion.description.isNotBlank()&&suggestion.amount>0,onClick={
+                                            scope.launch { busy=true;try{val id=repository.addTransaction(suggestion.description,(suggestion.amount*100).toLong(),suggestion.kind,1,suggestion.date);if(index==0)pendingAttachments.firstOrNull()?.let{repository.uploadTransactionAttachment(id,it.name,it.mimeType,it.bytes)};aiSuggestions=aiSuggestions.filterIndexed{i,_->i!=index};message="Lançamento confirmado e salvo.";refresh()}catch(e:Throwable){message=e.message?:"Não foi possível salvar a sugestão."}finally{busy=false} }
+                                        },colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text("Confirmar "+suggestion.description)}
+                                    }
+                                }
                             }
                         }
                     }
                 }
-
-                FinanceTab.REPORTS -> {
+                
+FinanceTab.REPORTS -> {
                     Text("Relatório mensal",fontSize=19.sp,fontWeight=FontWeight.Bold,color=Ink)
                     OutlinedTextField(value=reportMonth,onValueChange={reportMonth=it},label={Text("Mês (AAAA-MM)")},modifier=Modifier.fillMaxWidth(),singleLine=true)
                     val monthRows = transactions.filter { it.occurredOn.startsWith(reportMonth) }
