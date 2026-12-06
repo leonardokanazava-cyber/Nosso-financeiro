@@ -714,3 +714,4 @@ FinanceTab.REPORTS -> {
         }
     }
 }
+}
