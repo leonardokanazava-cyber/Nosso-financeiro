@@ -1,0 +1,242 @@
+package com.nossofinanceiro
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.nossofinanceiro.data.AuthRepository
+import kotlinx.coroutines.launch
+
+private val Forest = Color(0xFF176B4D)
+private val Ink = Color(0xFF17251F)
+private val Muted = Color(0xFF718078)
+private val Canvas = Color(0xFFF5F8F6)
+
+private enum class AuthScreen { LOGIN, SIGN_UP, RECOVERY }
+
+@Composable
+fun App() {
+    MaterialTheme(colorScheme = lightColorScheme(
+        primary = Forest,
+        onPrimary = Color.White,
+        background = Canvas,
+        surface = Color.White,
+        onSurface = Ink
+    )) {
+        AuthRoot()
+    }
+}
+
+@Composable
+private fun AuthRoot() {
+    val repository = remember { AuthRepository() }
+    val scope = rememberCoroutineScope()
+    var screen by remember { mutableStateOf(AuthScreen.LOGIN) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf(false) }
+
+    fun runAuth(action: suspend () -> Unit, success: String) {
+        scope.launch {
+            busy = true
+            message = null
+            error = false
+            try {
+                action()
+                message = success
+            } catch (exception: Throwable) {
+                error = true
+                message = exception.message ?: "Não foi possível concluir. Tente novamente."
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = Canvas) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier.size(68.dp).background(Forest, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("R$", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(16.dp))
+            Text("Nosso Financeiro", fontSize = 27.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Text("Sua vida financeira, mais simples.", fontSize = 14.sp, color = Muted)
+            Spacer(Modifier.height(28.dp))
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(26.dp),
+                color = Color.White,
+                shadowElevation = 3.dp
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(22.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        when (screen) {
+                            AuthScreen.LOGIN -> "Bem-vinda de volta"
+                            AuthScreen.SIGN_UP -> "Crie sua conta"
+                            AuthScreen.RECOVERY -> "Recuperar senha"
+                        },
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Ink
+                    )
+                    Text(
+                        when (screen) {
+                            AuthScreen.LOGIN -> "Entre para acompanhar suas finanças."
+                            AuthScreen.SIGN_UP -> "Comece seu espaço financeiro pessoal."
+                            AuthScreen.RECOVERY -> "Enviaremos um link para redefinir sua senha."
+                        },
+                        color = Muted,
+                        fontSize = 13.sp
+                    )
+
+                    if (screen == AuthScreen.LOGIN) {
+                        OutlinedButton(
+                            onClick = {
+                                runAuth(repository::signInWithGoogle, "Continue seguindo as instruções do Google para entrar.")
+                            },
+                            modifier = Modifier.fillMaxWidth().height(50.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            enabled = !busy
+                        ) {
+                            Text("G", fontWeight = FontWeight.Bold, color = Forest, fontSize = 18.sp)
+                            Text("  Continuar com Google", color = Ink, fontWeight = FontWeight.SemiBold)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f).height(1.dp).background(Color(0xFFE7ECE9)))
+                            Text("  ou entre com e-mail  ", color = Muted, fontSize = 12.sp)
+                            Box(Modifier.weight(1f).height(1.dp).background(Color(0xFFE7ECE9)))
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = { email = it; message = null },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("E-mail") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        shape = RoundedCornerShape(14.dp)
+                    )
+
+                    if (screen != AuthScreen.RECOVERY) {
+                        OutlinedTextField(
+                            value = password,
+                            onValueChange = { password = it; message = null },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Senha") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                    }
+
+                    if (screen == AuthScreen.LOGIN) {
+                        TextButton(
+                            onClick = { screen = AuthScreen.RECOVERY; message = null },
+                            modifier = Modifier.align(Alignment.End)
+                        ) { Text("Esqueci minha senha", color = Forest) }
+                    }
+
+                    Button(
+                        onClick = {
+                            when (screen) {
+                                AuthScreen.LOGIN -> runAuth({ repository.signIn(email, password) }, "Login realizado.")
+                                AuthScreen.SIGN_UP -> runAuth({ repository.signUp(email, password) }, "Cadastro enviado! Confira seu e-mail para confirmar a conta.")
+                                AuthScreen.RECOVERY -> runAuth({ repository.sendPasswordRecovery(email) }, "Se o e-mail estiver cadastrado, você receberá as instruções de recuperação.")
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        enabled = !busy && email.contains("@") && (screen == AuthScreen.RECOVERY || password.length >= 6),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Forest)
+                    ) {
+                        if (busy) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                        else Text(
+                            when (screen) {
+                                AuthScreen.LOGIN -> "Entrar"
+                                AuthScreen.SIGN_UP -> "Criar minha conta"
+                                AuthScreen.RECOVERY -> "Enviar recuperação"
+                            },
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    if (message != null) {
+                        Text(message!!, color = if (error) Color(0xFFB3261E) else Forest, fontSize = 13.sp)
+                    }
+
+                    TextButton(
+                        onClick = {
+                            screen = when (screen) {
+                                AuthScreen.LOGIN -> AuthScreen.SIGN_UP
+                                AuthScreen.SIGN_UP, AuthScreen.RECOVERY -> AuthScreen.LOGIN
+                            }
+                            message = null
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            when (screen) {
+                                AuthScreen.LOGIN -> "Não tem uma conta? Criar conta"
+                                AuthScreen.SIGN_UP, AuthScreen.RECOVERY -> "Voltar para entrar"
+                            },
+                            color = Forest,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            Text("Seus dados financeiros são protegidos por acesso individual.", color = Muted, fontSize = 11.sp)
+        }
+    }
+}
