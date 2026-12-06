@@ -38,6 +38,7 @@ kotlin {
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
             implementation("io.github.jan-tennert.supabase:auth-kt:3.9.0")
             implementation("io.github.jan-tennert.supabase:postgrest-kt:3.9.0")
+            implementation("io.github.jan-tennert.supabase:storage-kt:3.9.0")
             implementation("io.ktor:ktor-client-core:3.6.1")
         }
         androidMain.dependencies {
