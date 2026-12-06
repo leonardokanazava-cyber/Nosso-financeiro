@@ -51,6 +51,7 @@ import com.nossofinanceiro.data.AuthRepository
 import com.nossofinanceiro.data.FinanceRepository
 import com.nossofinanceiro.data.FinanceTransaction
 import com.nossofinanceiro.data.FinanceAiRepository
+import com.nossofinanceiro.data.FinanceChatRepository
 import com.nossofinanceiro.data.AiTransactionSuggestion
 import kotlinx.coroutines.launch
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
@@ -66,6 +67,7 @@ private val Canvas = Color(0xFFF5F8F6)
 private enum class AuthScreen { LOGIN, SIGN_UP, RECOVERY }
 
 private data class PendingAttachment(val name: String, val mimeType: String, val bytes: ByteArray)
+private data class ChatLine(val sender: String, val text: String)
 
 @Composable
 fun App() {
@@ -291,6 +293,11 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
     var message by remember { mutableStateOf<String?>(null) }
     var showForm by remember { mutableStateOf(false) }
     var showAssistant by remember { mutableStateOf(false) }
+    val chatRepository = remember { FinanceChatRepository() }
+    var chatConversationId by remember { mutableStateOf<String?>(null) }
+    var chatInput by remember { mutableStateOf("") }
+    var chatBusy by remember { mutableStateOf(false) }
+    var chatLines by remember { mutableStateOf(listOf(ChatLine("assistant", "Olá! 🌿 Pode me contar o que entrou ou saiu. Por exemplo: “Gastei R$ 85 no mercado no Pix”. Eu vou conversar com você e pedir confirmação antes de registrar."))) }
     var description by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
     var kind by remember { mutableStateOf("expense") }
@@ -365,6 +372,23 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
     fun money(value: Long): String {
         val abs = kotlin.math.abs(value)
         return (if (value < 0) "-R$ " else "R$ ") + (abs / 100).toString() + "," + (abs % 100).toString().padStart(2, '0')
+    }
+    fun sendAssistantMessage() {
+        val text = chatInput.trim()
+        if (text.isBlank() || chatBusy) return
+        chatInput = ""
+        chatLines = chatLines + ChatLine("user", text)
+        scope.launch {
+            chatBusy = true
+            try {
+                val response = chatRepository.send(text, chatConversationId)
+                chatConversationId = response.conversationId
+                chatLines = chatLines + ChatLine("assistant", response.reply)
+                refresh()
+            } catch (e: Throwable) {
+                chatLines = chatLines + ChatLine("assistant", e.message ?: "Não consegui enviar agora. Tente novamente.")
+            } finally { chatBusy = false }
+        }
     }
     fun resetForm() { showForm = false; aiSuggestions = emptyList(); aiSummary = null; aiWarnings = emptyList(); fieldA = ""; fieldB = ""; fieldC = ""; fieldD = ""; description = ""; amount = ""; pendingAttachments = emptyList() }
 
@@ -446,28 +470,39 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
                         }
                         @Composable fun AssistantCard() {
                             Surface(shape=RoundedCornerShape(22.dp),color=Color.White,modifier=Modifier.fillMaxWidth(),shadowElevation=2.dp) {
-                                Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                                Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
                                     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)) {
-                                        Box(Modifier.size(42.dp).background(Color(0xFFE4F3EC),CircleShape),contentAlignment=Alignment.Center){Text("✦",color=Forest,fontSize=22.sp)}
-                                        Column { Text("Assistente financeiro",fontWeight=FontWeight.Bold,color=Ink,fontSize=16.sp); Text("Organize seus registros com ajuda da IA",color=Muted,fontSize=11.sp) }
+                                        Box(Modifier.size(40.dp).background(Color(0xFFE4F3EC),CircleShape),contentAlignment=Alignment.Center){Text("✦",color=Forest,fontSize=22.sp)}
+                                        Column(Modifier.weight(1f)) { Text("Assistente financeiro",fontWeight=FontWeight.Bold,color=Ink,fontSize=15.sp); Text("Conversa inteligente • seus dados protegidos",color=Muted,fontSize=10.sp) }
+                                        TextButton(onClick={chatConversationId=null;chatLines=listOf(ChatLine("assistant","Nova conversa iniciada. Como posso ajudar?"))}) { Text("Nova",color=Forest,fontSize=11.sp) }
                                     }
-                                    Surface(shape=RoundedCornerShape(15.dp),color=Color(0xFFF3F6F4),modifier=Modifier.fillMaxWidth()) {
-                                        Text("Olá! Posso ajudar a registrar receitas e despesas. Envie um comprovante, um áudio gravado ou um extrato em PDF para analisar.",Modifier.padding(13.dp),fontSize=12.sp,color=Ink)
+                                    Column(Modifier.fillMaxWidth().height(if(wide) 330.dp else 270.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                                        chatLines.forEach { line ->
+                                            Row(Modifier.fillMaxWidth(),horizontalArrangement=if(line.sender=="user") Arrangement.End else Arrangement.Start) {
+                                                Surface(shape=RoundedCornerShape(15.dp),color=if(line.sender=="user") Color(0xFFE2F2E9) else Color(0xFFF1F4F2),modifier=Modifier.widthIn(max=if(wide) 340.dp else 290.dp)) {
+                                                    Text(line.text,Modifier.padding(11.dp),fontSize=12.sp,color=Ink)
+                                                }
+                                            }
+                                        }
+                                        if(chatBusy) Text("Assistente está pensando…",fontSize=11.sp,color=Muted)
                                     }
-                                    Row(horizontalArrangement=Arrangement.spacedBy(7.dp),modifier=Modifier.fillMaxWidth()) {
-                                        Button(onClick={photoPicker.launch()},modifier=Modifier.weight(1f),contentPadding=androidx.compose.foundation.layout.PaddingValues(horizontal=3.dp,vertical=10.dp),shape=RoundedCornerShape(13.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFE7F0FA),contentColor=Color(0xFF245D96))){Text("📷 Foto",fontSize=11.sp)}
-                                        Button(onClick={audioPicker.launch()},modifier=Modifier.weight(1f),contentPadding=androidx.compose.foundation.layout.PaddingValues(horizontal=3.dp,vertical=10.dp),shape=RoundedCornerShape(13.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFF0EAFE),contentColor=Color(0xFF6842A8))){Text("🎙 Áudio",fontSize=11.sp)}
-                                        Button(onClick={pdfPicker.launch()},modifier=Modifier.weight(1f),contentPadding=androidx.compose.foundation.layout.PaddingValues(horizontal=3.dp,vertical=10.dp),shape=RoundedCornerShape(13.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFFFF0E5),contentColor=Color(0xFFA34E25))){Text("📄 PDF",fontSize=11.sp)}
+                                    Row(horizontalArrangement=Arrangement.spacedBy(6.dp),modifier=Modifier.fillMaxWidth()) {
+                                        Button(onClick={photoPicker.launch()},modifier=Modifier.weight(1f),contentPadding=androidx.compose.foundation.layout.PaddingValues(horizontal=2.dp,vertical=7.dp),shape=RoundedCornerShape(12.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFE7F0FA),contentColor=Color(0xFF245D96))){Text("📷 Foto",fontSize=10.sp)}
+                                        Button(onClick={audioPicker.launch()},modifier=Modifier.weight(1f),contentPadding=androidx.compose.foundation.layout.PaddingValues(horizontal=2.dp,vertical=7.dp),shape=RoundedCornerShape(12.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFF0EAFE),contentColor=Color(0xFF6842A8))){Text("🎙 Áudio",fontSize=10.sp)}
+                                        Button(onClick={pdfPicker.launch()},modifier=Modifier.weight(1f),contentPadding=androidx.compose.foundation.layout.PaddingValues(horizontal=2.dp,vertical=7.dp),shape=RoundedCornerShape(12.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFFFF0E5),contentColor=Color(0xFFA34E25))){Text("📄 PDF",fontSize=10.sp)}
                                     }
                                     pendingAttachments.forEach { attachment ->
-                                        Row(Modifier.fillMaxWidth().background(Canvas,RoundedCornerShape(10.dp)).padding(8.dp),verticalAlignment=Alignment.CenterVertically) {
+                                        Row(Modifier.fillMaxWidth().background(Canvas,RoundedCornerShape(10.dp)).padding(7.dp),verticalAlignment=Alignment.CenterVertically) {
                                             Text(attachment.name,Modifier.weight(1f),fontSize=10.sp,color=Ink)
                                             TextButton(enabled=analyzingAttachment==null,onClick={analyzeAttachment(attachment)}){Text(if(analyzingAttachment==attachment.name) "Lendo..." else "Analisar",fontSize=10.sp,color=Forest)}
                                             TextButton(onClick={pendingAttachments=pendingAttachments.filterNot{it===attachment}}){Text("×",color=Muted)}
                                         }
                                     }
-                                    Text("Arquivos de até 15 MB. A IA sugere os dados; você confirma antes de salvar.",fontSize=10.sp,color=Muted)
-                                    Button(onClick={kind="expense";showForm=true},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(13.dp),colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text("Registrar lançamento")}
+                                    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                                        OutlinedTextField(value=chatInput,onValueChange={chatInput=it},modifier=Modifier.weight(1f),placeholder={Text("Digite uma mensagem…",fontSize=12.sp)},singleLine=true,shape=RoundedCornerShape(16.dp),enabled=!chatBusy)
+                                        Button(onClick={sendAssistantMessage},enabled=!chatBusy&&chatInput.isNotBlank(),modifier=Modifier.size(48.dp),shape=CircleShape,contentPadding=androidx.compose.foundation.layout.PaddingValues(0.dp),colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text("➤",fontSize=18.sp)}
+                                    }
+                                    Text("O assistente pergunta e pede sua confirmação antes de registrar.",fontSize=9.sp,color=Muted)
                                 }
                             }
                         }
