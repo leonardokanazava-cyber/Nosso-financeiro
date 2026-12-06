@@ -295,6 +295,7 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
     var fieldC by remember { mutableStateOf("") }
     var fieldD by remember { mutableStateOf("") }
     var reportMonth by remember { mutableStateOf("2026-12") }
+    var transactionInstallments by remember { mutableStateOf("1") }
 
     fun cents(value: String): Long = ((value.replace(",", ".").toDoubleOrNull() ?: 0.0) * 100).toLong()
     fun refresh() {
@@ -358,10 +359,11 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
                     if(showForm) {
                         OutlinedTextField(value=description,onValueChange={description=it},label={Text("Descrição")},modifier=Modifier.fillMaxWidth(),singleLine=true)
                         OutlinedTextField(value=amount,onValueChange={amount=it},label={Text("Valor (R$)")},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+                        OutlinedTextField(value=transactionInstallments,onValueChange={transactionInstallments=it},label={Text("Quantidade de parcelas (1 a 48)")},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
                         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick={resetForm()}){Text("Cancelar")}
                             Button(enabled=!busy && description.isNotBlank() && cents(amount)>0,onClick={
-                                scope.launch { busy=true; try { repository.addTransaction(description,cents(amount),kind);resetForm();refresh() } catch(e:Throwable){message=e.message} finally{busy=false} }
+                                scope.launch { busy=true; try { repository.addTransaction(description,cents(amount),kind,transactionInstallments.toIntOrNull() ?: 1);transactionInstallments="1";resetForm();refresh() } catch(e:Throwable){message=e.message} finally{busy=false} }
                             },colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text(if(busy)"Salvando..." else "Salvar lançamento")}
                         }
                     }
@@ -371,7 +373,7 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
                     else transactions.take(12).forEach { item ->
                         Surface(shape=RoundedCornerShape(13.dp),color=Color.White,modifier=Modifier.fillMaxWidth()) {
                             Row(Modifier.padding(12.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-                                Text(item.description,color=Ink,fontSize=13.sp,modifier=Modifier.weight(1f))
+                                Column(Modifier.weight(1f)){Text(item.description,color=Ink,fontSize=13.sp);if(item.installments>1) Text(item.installments.toString()+" parcelas",color=Muted,fontSize=10.sp)}
                                 Text((if(item.kind=="income") "+" else "-")+money(item.amountMinor),color=if(item.kind=="income") Forest else Color(0xFFB65A4A),fontWeight=FontWeight.Bold,fontSize=12.sp)
                             }
                         }
