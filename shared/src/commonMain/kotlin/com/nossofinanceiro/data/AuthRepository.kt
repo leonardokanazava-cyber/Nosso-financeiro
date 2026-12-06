@@ -7,7 +7,7 @@ class AuthRepository {
     private val auth get() = SupabaseProvider.client.auth
 
     suspend fun signIn(email: String, password: String) {
-        auth.signInWith(Email) {
+        auth.loginWith(Email) {
             this.email = email.trim()
             this.password = password
         }
@@ -21,16 +21,10 @@ class AuthRepository {
     }
 
     suspend fun sendPasswordRecovery(email: String) {
-        auth.resetPasswordForEmail(email.trim())
+        auth.sendRecoveryEmail(email = email.trim())
     }
 
     suspend fun signInWithGoogle() {
-        auth.signInWith(Google)
+        auth.loginWith(Google)
     }
-
-    fun isConfigured(): Boolean =
-        runCatching {
-            SupabaseProvider.client
-            true
-        }.getOrDefault(false)
 }
