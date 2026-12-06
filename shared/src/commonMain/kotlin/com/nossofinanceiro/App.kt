@@ -43,6 +43,8 @@ import com.nossofinanceiro.data.AuthRepository
 import com.nossofinanceiro.data.FinanceRepository
 import com.nossofinanceiro.data.FinanceTransaction
 import kotlinx.coroutines.launch
+import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
+import io.github.vinceglb.filekit.core.FileKitType
 
 private val Forest = Color(0xFF176B4D)
 private val Ink = Color(0xFF17251F)
@@ -50,6 +52,8 @@ private val Muted = Color(0xFF718078)
 private val Canvas = Color(0xFFF5F8F6)
 
 private enum class AuthScreen { LOGIN, SIGN_UP, RECOVERY }
+
+private data class PendingAttachment(val name: String, val mimeType: String, val bytes: ByteArray)
 
 @Composable
 fun App() {
@@ -222,22 +226,6 @@ private fun AuthRoot() {
                             color = Muted,
                             fontSize = 12.sp
                         )
-                        TextButton(
-                            onClick = {
-                                runAuth(
-                                    { repository.signInWithGoogle() },
-                                    "Abrindo o Google para continuar..."
-                                )
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !busy
-                        ) {
-                            Text(
-                                "G  Continuar com Google",
-                                color = Ink,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
                     }
 
                     if (message != null) {
@@ -296,6 +284,20 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
     var fieldD by remember { mutableStateOf("") }
     var reportMonth by remember { mutableStateOf("2026-12") }
     var transactionInstallments by remember { mutableStateOf("1") }
+    var pendingAttachments by remember { mutableStateOf<List<PendingAttachment>>(emptyList()) }
+
+    val photoPicker = rememberFilePickerLauncher(type = FileKitType.Image, onError = { message = it.message }) { file ->
+        if (file != null) scope.launch {
+            try { pendingAttachments = pendingAttachments + PendingAttachment(file.name, when(file.name.substringAfterLast('.', "").lowercase()) { "png" -> "image/png"; "webp" -> "image/webp"; "heic" -> "image/heic"; else -> "image/jpeg" }, file.readBytes()) }
+            catch (e: Throwable) { message = e.message ?: "Não foi possível ler a foto." }
+        }
+    }
+    val audioPicker = rememberFilePickerLauncher(type = FileKitType.File(extensions = listOf("m4a", "mp3", "wav", "aac", "ogg", "webm")), onError = { message = it.message }) { file ->
+        if (file != null) scope.launch {
+            try { pendingAttachments = pendingAttachments + PendingAttachment(file.name, when(file.name.substringAfterLast('.', "").lowercase()) { "mp3" -> "audio/mpeg"; "wav" -> "audio/wav"; "aac" -> "audio/aac"; "ogg" -> "audio/ogg"; "webm" -> "audio/webm"; else -> "audio/mp4" }, file.readBytes()) }
+            catch (e: Throwable) { message = e.message ?: "Não foi possível ler o áudio." }
+        }
+    }
 
     fun cents(value: String): Long = ((value.replace(",", ".").toDoubleOrNull() ?: 0.0) * 100).toLong()
     fun refresh() {
@@ -320,7 +322,7 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
         val abs = kotlin.math.abs(value)
         return (if (value < 0) "-R$ " else "R$ ") + (abs / 100).toString() + "," + (abs % 100).toString().padStart(2, '0')
     }
-    fun resetForm() { showForm = false; fieldA = ""; fieldB = ""; fieldC = ""; fieldD = ""; description = ""; amount = "" }
+    fun resetForm() { showForm = false; fieldA = ""; fieldB = ""; fieldC = ""; fieldD = ""; description = ""; amount = ""; pendingAttachments = emptyList() }
 
     Surface(modifier = Modifier.fillMaxSize(), color = Canvas) {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -357,14 +359,44 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
                         Button(onClick={kind="expense";showForm=true},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFB65A4A))){Text("+ Despesa")}
                     }
                     if(showForm) {
-                        OutlinedTextField(value=description,onValueChange={description=it},label={Text("Descrição")},modifier=Modifier.fillMaxWidth(),singleLine=true)
-                        OutlinedTextField(value=amount,onValueChange={amount=it},label={Text("Valor (R$)")},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
-                        OutlinedTextField(value=transactionInstallments,onValueChange={transactionInstallments=it},label={Text("Quantidade de parcelas (1 a 48)")},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
-                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick={resetForm()}){Text("Cancelar")}
-                            Button(enabled=!busy && description.isNotBlank() && cents(amount)>0,onClick={
-                                scope.launch { busy=true; try { repository.addTransaction(description,cents(amount),kind,transactionInstallments.toIntOrNull() ?: 1);transactionInstallments="1";resetForm();refresh() } catch(e:Throwable){message=e.message} finally{busy=false} }
-                            },colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text(if(busy)"Salvando..." else "Salvar lançamento")}
+                        Surface(shape=RoundedCornerShape(22.dp),color=Color(0xFFEAF3EE),modifier=Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                                Text("Novo registro",fontSize=17.sp,fontWeight=FontWeight.Bold,color=Ink)
+                                Surface(shape=RoundedCornerShape(16.dp),color=Color.White,modifier=Modifier.align(Alignment.Start)) {
+                                    Text(if(kind=="income") "Vamos registrar uma entrada. Qual foi o valor recebido?" else "Me conte sobre essa despesa. Você pode escrever, anexar uma foto ou escolher um áudio.",modifier=Modifier.padding(12.dp),fontSize=12.sp,color=Ink)
+                                }
+                                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                    Button(onClick={kind="expense"},colors=ButtonDefaults.buttonColors(containerColor=if(kind=="expense") Color(0xFFB65A4A) else Color(0xFFDCE7E0))) { Text("Despesa",color=if(kind=="expense") Color.White else Ink) }
+                                    Button(onClick={kind="income"},colors=ButtonDefaults.buttonColors(containerColor=if(kind=="income") Forest else Color(0xFFDCE7E0))) { Text("Entrada",color=if(kind=="income") Color.White else Ink) }
+                                }
+                                Surface(shape=RoundedCornerShape(16.dp),color=Color.White,modifier=Modifier.fillMaxWidth()) {
+                                    Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                                        Text("Você",fontSize=10.sp,color=Forest,fontWeight=FontWeight.Bold)
+                                        OutlinedTextField(value=description,onValueChange={description=it},label={Text("Ex.: mercado, salário, combustível...")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                                        OutlinedTextField(value=amount,onValueChange={amount=it},label={Text("Valor em reais (R$)")},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+                                        OutlinedTextField(value=transactionInstallments,onValueChange={transactionInstallments=it},label={Text("Parcelas (1 a 48)")},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
+                                    }
+                                }
+                                Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+                                    TextButton(onClick={photoPicker.launch()}) { Text("＋ Foto",color=Forest) }
+                                    TextButton(onClick={audioPicker.launch()}) { Text("♫ Áudio",color=Forest) }
+                                }
+                                pendingAttachments.forEach { attachment ->
+                                    Surface(shape=RoundedCornerShape(12.dp),color=Color.White) {
+                                        Row(Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=7.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                                            Text((if(attachment.mimeType.startsWith("image/")) "📷 " else "🎧 ")+attachment.name,fontSize=11.sp,color=Ink,modifier=Modifier.weight(1f))
+                                            TextButton(onClick={pendingAttachments=pendingAttachments.filterNot { it===attachment }}) { Text("Remover",color=Color(0xFFB3261E),fontSize=10.sp) }
+                                        }
+                                    }
+                                }
+                                Text("Os anexos serão enviados de forma privada junto com o lançamento.",fontSize=10.sp,color=Muted)
+                                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                    TextButton(onClick={resetForm()}){Text("Cancelar")}
+                                    Button(enabled=!busy && description.isNotBlank() && cents(amount)>0,onClick={
+                                        scope.launch { busy=true; try { val transactionId=repository.addTransaction(description,cents(amount),kind,transactionInstallments.toIntOrNull() ?: 1); pendingAttachments.forEach { repository.uploadTransactionAttachment(transactionId,it.name,it.mimeType,it.bytes) };transactionInstallments="1";resetForm();refresh() } catch(e:Throwable){message=e.message ?: "Não foi possível salvar o registro."} finally{busy=false} }
+                                    },colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text(if(busy)"Enviando..." else "Enviar registro")}
+                                }
+                            }
                         }
                     }
                     Text("Últimos lançamentos",fontSize=16.sp,fontWeight=FontWeight.Bold,color=Ink)
