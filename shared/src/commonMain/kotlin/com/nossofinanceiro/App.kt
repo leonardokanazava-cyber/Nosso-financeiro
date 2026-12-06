@@ -265,6 +265,8 @@ private fun AuthRoot() {
             }
             Spacer(Modifier.height(18.dp))
             Text("Seus dados financeiros são protegidos por acesso individual.", color = Muted, fontSize = 11.sp)
+                }
+            }
         }
     }
 }
@@ -364,11 +366,47 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
     fun resetForm() { showForm = false; aiSuggestions = emptyList(); aiSummary = null; aiWarnings = emptyList(); fieldA = ""; fieldB = ""; fieldC = ""; fieldD = ""; description = ""; amount = ""; pendingAttachments = emptyList() }
 
     Surface(modifier = Modifier.fillMaxSize(), color = Canvas) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val desktopLayout = maxWidth >= 1000.dp
+            Row(Modifier.fillMaxSize()) {
+                if (desktopLayout) {
+                    Column(
+                        Modifier.width(224.dp).fillMaxHeight().background(Color.White).padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text("💼 Nosso\nFinanceiro", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Forest)
+                        Spacer(Modifier.height(18.dp))
+                        listOf(
+                            FinanceTab.HOME to "⌂  Visão geral",
+                            FinanceTab.REPORTS to "☷  Lançamentos",
+                            FinanceTab.ACCOUNTS to "▤  Contas",
+                            FinanceTab.CARDS to "▣  Cartões",
+                            FinanceTab.RECURRING to "↻  Despesas fixas",
+                            FinanceTab.DEBTS to "▤  Dívidas"
+                        ).forEach { (destination, label) ->
+                            Surface(
+                                onClick = { tab = destination; showForm = false; message = null },
+                                color = if (tab == destination) Color(0xFFE4F3EC) else Color.Transparent,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(label, Modifier.padding(horizontal = 12.dp, vertical = 13.dp),
+                                    color = if (tab == destination) Forest else Ink,
+                                    fontSize = 14.sp, fontWeight = if (tab == destination) FontWeight.Bold else FontWeight.Medium)
+                            }
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Text("Conta protegida", color = Muted, fontSize = 11.sp)
+                    }
+                }
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Column {
-                    Text("Nosso Financeiro", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink)
-                    Text("Seu controle financeiro em um só lugar", fontSize = 11.sp, color = Muted)
+                    Text(if (desktopLayout) "Bom dia!" else "Nosso Financeiro", fontSize = 27.sp, fontWeight = FontWeight.Bold, color = Ink)
+                    Text(if (desktopLayout) "Aqui está o resumo das suas finanças." else "Seu controle financeiro em um só lugar", fontSize = 13.sp, color = Muted)
                 }
                 Box {
                     TextButton(onClick = { accountMenuExpanded = true }) { Text("Conta ▾", color = Forest, fontWeight = FontWeight.SemiBold) }
@@ -378,11 +416,13 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                listOf(FinanceTab.HOME, FinanceTab.REPORTS, FinanceTab.ACCOUNTS, FinanceTab.CARDS, FinanceTab.RECURRING, FinanceTab.DEBTS).forEach { item ->
-                    val label = when(item) { FinanceTab.HOME -> "Início"; FinanceTab.REPORTS -> "Relatórios"; FinanceTab.ACCOUNTS -> "Contas"; FinanceTab.CARDS -> "Cartões"; FinanceTab.RECURRING -> "Fixas"; FinanceTab.DEBTS -> "Dívidas" }
-                    TextButton(onClick = { tab = item; showForm = false; message = null }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
-                        Text(label, color = if(tab == item) Forest else Muted, fontSize = 10.sp, fontWeight = if(tab == item) FontWeight.Bold else FontWeight.Normal)
+            if (!desktopLayout) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    listOf(FinanceTab.HOME, FinanceTab.REPORTS, FinanceTab.ACCOUNTS, FinanceTab.CARDS, FinanceTab.RECURRING, FinanceTab.DEBTS).forEach { item ->
+                        val label = when(item) { FinanceTab.HOME -> "Início"; FinanceTab.REPORTS -> "Relatórios"; FinanceTab.ACCOUNTS -> "Contas"; FinanceTab.CARDS -> "Cartões"; FinanceTab.RECURRING -> "Fixas"; FinanceTab.DEBTS -> "Dívidas" }
+                        TextButton(onClick = { tab = item; showForm = false; message = null }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
+                            Text(label, color = if(tab == item) Forest else Muted, fontSize = 10.sp, fontWeight = if(tab == item) FontWeight.Bold else FontWeight.Normal)
+                        }
                     }
                 }
             }
