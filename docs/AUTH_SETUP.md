@@ -39,3 +39,31 @@ A configuração dos Client IDs precisa ser fornecida pelo proprietário do proj
 - Login Google autentica no Supabase sem pedir permissão de leitura do Gmail.
 - Logout encerra a sessão local.
 - Nenhuma credencial privilegiada é distribuída no app.
+
+
+## Configuração local do aplicativo
+
+### Android
+
+Crie um arquivo `local.properties` na raiz do repositório (ele já está no .gitignore) com:
+
+```properties
+SUPABASE_URL=https://hqnhtoonoyuvrdkxjrlo.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_COLE_A_CHAVE_PUBLICAVEL_AQUI
+```
+
+A chave publishable é própria para cliente. Nunca use `sb_secret` nem `service_role`.
+
+### iOS
+
+No `iosApp/Info.plist`, substitua `CONFIGURE_WITH_SUPABASE_PUBLISHABLE_KEY` pela chave publishable do projeto. A URL já está preenchida.
+
+### Redirect de autenticação
+
+Adicione `nossofinanceiro://login-callback` à lista de Redirect URLs em Supabase > Authentication > URL Configuration.
+
+O esquema de deep link já está declarado no manifesto Android e no Info.plist iOS. O login Google também depende de habilitar Google em Authentication > Providers e registrar as credenciais OAuth Web/Android/iOS no Google Cloud. O app não pede acesso à caixa de entrada do Gmail.
+
+### Observação sobre a compilação iOS
+
+O repositório contém o host SwiftUI e o framework compartilhado Kotlin, mas ainda é necessário gerar/configurar o projeto Xcode `iosApp.xcodeproj` com o target iOS e a fase de build Gradle do framework antes de arquivar/assinar o app.
