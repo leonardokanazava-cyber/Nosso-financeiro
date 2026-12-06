@@ -46,7 +46,7 @@ class FinanceRepository {
             FinanceTransaction(description, row.str("kind", "expense"), row.long("amount_minor"), row.str("occurred_on"), row.int("installments").coerceAtLeast(1))
         }
     }
-    suspend fun addTransaction(description: String, amountMinor: Long, kind: String, installments: Int = 1): String {
+    suspend fun addTransaction(description: String, amountMinor: Long, kind: String, installments: Int = 1, occurredOn: String? = null): String {
         require(description.isNotBlank()) { "Informe uma descrição." }
         require(amountMinor > 0) { "Informe um valor maior que zero." }
         require(kind in listOf("income", "expense")) { "Tipo de lançamento inválido." }
@@ -57,6 +57,7 @@ class FinanceRepository {
             put("id", transactionId); put("workspace_id", workspaceId()); put("description", description.trim())
             put("amount_minor", amountMinor); put("kind", kind); put("status", "confirmed")
             put("person_scope", "personal"); put("installments", installments)
+            if (!occurredOn.isNullOrBlank()) put("occurred_on", occurredOn)
         })
         return transactionId
     }
