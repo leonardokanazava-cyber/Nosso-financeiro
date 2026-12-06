@@ -366,7 +366,16 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
             finally { loading = false }
         }
     }
-    LaunchedEffect(Unit) { refresh() }
+    LaunchedEffect(Unit) {
+        refresh()
+        try {
+            val savedChat = chatRepository.loadHistory()
+            chatConversationId = savedChat.conversationId
+            if (savedChat.messages.isNotEmpty()) {
+                chatLines = savedChat.messages.map { ChatLine(it.first, it.second) }
+            }
+        } catch (_: Throwable) { }
+    }
     val income = transactions.filter { it.kind == "income" }.sumOf { it.amountMinor }
     val expenses = transactions.filter { it.kind == "expense" }.sumOf { it.amountMinor }
     val balance = income - expenses
