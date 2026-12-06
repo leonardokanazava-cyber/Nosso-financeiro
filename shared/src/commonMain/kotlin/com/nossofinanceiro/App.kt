@@ -90,6 +90,7 @@ private fun AuthRoot() {
             try {
                 action()
                 message = success
+                onSuccess()
             } catch (exception: Throwable) {
                 error = true
                 message = exception.message ?: "Não foi possível concluir. Tente novamente."
@@ -191,7 +192,7 @@ private fun AuthRoot() {
                     Button(
                         onClick = {
                             when (screen) {
-                                AuthScreen.LOGIN -> runAuth({ repository.signIn(email, password) }, "Login realizado.") { authenticated = true }
+                                AuthScreen.LOGIN -> runAuth({ repository.signIn(email, password) }, "Login realizado.") { authenticated = true } { authenticated = true }
                                 AuthScreen.SIGN_UP -> runAuth({ repository.signUp(name, email, password) }, "Cadastro enviado! Confira seu e-mail para confirmar a conta.")
                                 AuthScreen.RECOVERY -> runAuth({ repository.sendPasswordRecovery(email) }, "Se o e-mail estiver cadastrado, você receberá as instruções de recuperação.")
                             }
