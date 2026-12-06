@@ -1,6 +1,7 @@
 package com.nossofinanceiro.data
 
 import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.auth
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -13,6 +14,10 @@ class AuthRepository {
             this.email = email.trim()
             this.password = password
         }
+    }
+
+    suspend fun signInWithGoogle() {
+        auth.signInWith(Google)
     }
 
     suspend fun signUp(name: String, email: String, password: String) {
