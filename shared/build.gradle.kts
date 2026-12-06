@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     kotlin("multiplatform")
     kotlin("plugin.serialization")
@@ -5,6 +7,13 @@ plugins {
     id("org.jetbrains.compose")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val localSecrets = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val supabaseUrl = localSecrets.getProperty("SUPABASE_URL", "https://hqnhtoonoyuvrdkxjrlo.supabase.co")
+val supabasePublishableKey = localSecrets.getProperty("SUPABASE_PUBLISHABLE_KEY", "")
 
 kotlin {
     androidTarget()
@@ -38,5 +47,10 @@ kotlin {
 android {
     namespace = "com.nossofinanceiro.shared"
     compileSdk = 36
-    defaultConfig { minSdk = 26 }
+    defaultConfig {
+        minSdk = 26
+        buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$supabasePublishableKey\"")
+    }
+    buildFeatures { buildConfig = true }
 }
