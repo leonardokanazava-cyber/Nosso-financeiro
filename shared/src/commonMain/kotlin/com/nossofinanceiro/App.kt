@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.sp
 import com.nossofinanceiro.data.AuthRepository
 import com.nossofinanceiro.data.FinanceRepository
 import com.nossofinanceiro.data.FinanceTransaction
+import com.nossofinanceiro.data.FinanceAiRepository
+import com.nossofinanceiro.data.AiTransactionSuggestion
 import kotlinx.coroutines.launch
 import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.core.FileKitType
@@ -285,6 +287,11 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
     var reportMonth by remember { mutableStateOf("2026-12") }
     var transactionInstallments by remember { mutableStateOf("1") }
     var pendingAttachments by remember { mutableStateOf<List<PendingAttachment>>(emptyList()) }
+    val aiRepository = remember { FinanceAiRepository() }
+    var aiSuggestions by remember { mutableStateOf<List<AiTransactionSuggestion>>(emptyList()) }
+    var aiSummary by remember { mutableStateOf<String?>(null) }
+    var aiWarnings by remember { mutableStateOf<List<String>>(emptyList()) }
+    var analyzingAttachment by remember { mutableStateOf<String?>(null) }
 
     val photoPicker = rememberFilePickerLauncher(type = FileKitType.Image, onError = { message = it.message }) { file ->
         if (file != null) scope.launch {
@@ -299,6 +306,18 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
         }
     }
 
+    val pdfPicker = rememberFilePickerLauncher(type = FileKitType.File(extensions = listOf("pdf")), onError = { message = it.message }) { file ->
+        if (file != null) scope.launch { try { pendingAttachments = pendingAttachments + PendingAttachment(file.name, "application/pdf", file.readBytes()) } catch (e: Throwable) { message = e.message ?: "Não foi possível ler o PDF." } }
+    }
+    fun analyzeAttachment(attachment: PendingAttachment) {
+        scope.launch { analyzingAttachment = attachment.name; message = null; try {
+            val analysis = aiRepository.analyzeAttachment(attachment.name, attachment.mimeType, attachment.bytes)
+            aiSummary = analysis.summary; aiWarnings = analysis.warnings; aiSuggestions = aiSuggestions + analysis.transactions
+            if (analysis.transactions.isEmpty()) message = "A IA leu o arquivo, mas não encontrou movimentações seguras para sugerir."
+        } catch (e: Throwable) { message = e.message ?: "Não foi possível analisar o anexo." } finally { analyzingAttachment = null } }
+    }
+
+    fun cents(value: String): Long = 
     fun cents(value: String): Long = ((value.replace(",", ".").toDoubleOrNull() ?: 0.0) * 100).toLong()
     fun refresh() {
         scope.launch {
@@ -322,7 +341,7 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
         val abs = kotlin.math.abs(value)
         return (if (value < 0) "-R$ " else "R$ ") + (abs / 100).toString() + "," + (abs % 100).toString().padStart(2, '0')
     }
-    fun resetForm() { showForm = false; fieldA = ""; fieldB = ""; fieldC = ""; fieldD = ""; description = ""; amount = ""; pendingAttachments = emptyList() }
+    fun resetForm() { showForm = false; aiSuggestions = emptyList(); aiSummary = null; aiWarnings = emptyList(); fieldA = ""; fieldB = ""; fieldC = ""; fieldD = ""; description = ""; amount = ""; pendingAttachments = emptyList() }
 
     Surface(modifier = Modifier.fillMaxSize(), color = Canvas) {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
