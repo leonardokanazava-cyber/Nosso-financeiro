@@ -411,6 +411,37 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
                                     }
                                 }
                                 Text("A IA pode ler fotos, áudios e PDFs de até 4 MB por análise. Confira os dados antes de salvar.",fontSize=10.sp,color=Muted)
+                                if (aiSummary != null) {
+                                    Surface(shape=RoundedCornerShape(14.dp),color=Color.White,modifier=Modifier.fillMaxWidth()) {
+                                        Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                                            Text("Leitura da IA",fontWeight=FontWeight.Bold,color=Forest,fontSize=13.sp)
+                                            Text(aiSummary!!,fontSize=12.sp,color=Ink)
+                                            aiWarnings.forEach { warning -> Text("Atenção: " + warning,fontSize=10.sp,color=Color(0xFF9A5B00)) }
+                                            aiSuggestions.forEachIndexed { index, suggestion ->
+                                                Surface(shape=RoundedCornerShape(10.dp),color=Color(0xFFF3F7F4),modifier=Modifier.fillMaxWidth()) {
+                                                    Column(Modifier.padding(9.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                                                        Text(suggestion.description,fontSize=12.sp,fontWeight=FontWeight.SemiBold,color=Ink)
+                                                        Text((if(suggestion.kind=="income") "Entrada" else "Despesa")+" • R$ "+suggestion.amount.toString()+" • "+(suggestion.date ?: "data não identificada")+" • confiança "+suggestion.confidence,fontSize=10.sp,color=Muted)
+                                                        Button(enabled=!busy,onClick={
+                                                            scope.launch {
+                                                                busy=true
+                                                                try {
+                                                                    val centsValue=(suggestion.amount*100).toLong()
+                                                                    val id=repository.addTransaction(suggestion.description,centsValue,suggestion.kind,1,suggestion.date)
+                                                                    pendingAttachments.firstOrNull()?.let { repository.uploadTransactionAttachment(id,it.name,it.mimeType,it.bytes) }
+                                                                    aiSuggestions=aiSuggestions.filterIndexed { i,_ -> i!=index }
+                                                                    message="Lançamento confirmado e salvo."
+                                                                    refresh()
+                                                                } catch(e:Throwable) { message=e.message ?: "Não foi possível salvar a sugestão." }
+                                                                finally { busy=false }
+                                                            }
+                                                        },colors=ButtonDefaults.buttonColors(containerColor=Forest)) { Text("Confirmar e salvar") }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                                     TextButton(onClick={resetForm()}){Text("Cancelar")}
                                     Button(enabled=!busy && description.isNotBlank() && cents(amount)>0,onClick={
