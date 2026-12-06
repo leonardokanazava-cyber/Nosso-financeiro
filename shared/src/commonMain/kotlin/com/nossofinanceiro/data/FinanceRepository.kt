@@ -101,4 +101,33 @@ class FinanceRepository {
             put("total_minor",total);put("remaining_minor",remaining);put("remaining_installments",installments);put("status","open")
         })
     }
+
+    suspend fun uploadTransactionAttachment(
+        transactionId: String,
+        fileName: String,
+        mimeType: String,
+        bytes: ByteArray
+    ) {
+        require(transactionId.isNotBlank() && fileName.isNotBlank())
+        require(bytes.isNotEmpty() && bytes.size <= 20 * 1024 * 1024) { "O arquivo deve ter até 20 MB." }
+        val mediaKind = when {
+            mimeType.startsWith("image/") -> "image"
+            mimeType.startsWith("audio/") -> "audio"
+            mimeType == "application/pdf" -> "document"
+            else -> error("Formato não permitido. Use imagem, áudio ou PDF.")
+        }
+        val workspace = workspaceId()
+        val safeName = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val path = "$workspace/$transactionId/${kotlin.random.Random.nextLong()}-$safeName"
+        client.storage["transaction-attachments"].upload(path, bytes, upsert = false)
+        client.postgrest["transaction_attachments"].insert(buildJsonObject {
+            put("workspace_id", workspace)
+            put("transaction_id", transactionId)
+            put("storage_path", path)
+            put("file_name", fileName)
+            put("mime_type", mimeType)
+            put("media_kind", mediaKind)
+            put("file_size_bytes", bytes.size)
+        })
+    }
 }
