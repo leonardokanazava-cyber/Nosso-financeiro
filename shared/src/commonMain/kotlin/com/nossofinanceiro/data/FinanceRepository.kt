@@ -39,7 +39,7 @@ class FinanceRepository {
         val rows = client.postgrest["transactions"].select {
             filter { eq("workspace_id", workspace) }
             order("occurred_on", Order.DESCENDING)
-            limit(100)
+            limit(1000)
         }.decodeList<JsonObject>()
         return rows.mapNotNull { row ->
             val description = row.str("description").ifBlank { return@mapNotNull null }
