@@ -13,7 +13,7 @@ val localSecrets = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 val supabaseUrl = localSecrets.getProperty("SUPABASE_URL", "https://hqnhtoonoyuvrdkxjrlo.supabase.co")
-val supabasePublishableKey = localSecrets.getProperty("SUPABASE_PUBLISHABLE_KEY", "")
+val supabasePublishableKey = localSecrets.getProperty("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_iJc591NYapnIOEyKtYMmUQ_ZZ2Ew4Hk")
 
 kotlin {
     androidTarget()
