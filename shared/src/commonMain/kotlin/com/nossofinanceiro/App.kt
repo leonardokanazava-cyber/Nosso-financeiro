@@ -18,7 +18,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -138,24 +137,6 @@ private fun AuthRoot() {
                         fontSize = 13.sp
                     )
 
-                    if (screen == AuthScreen.LOGIN) {
-                        OutlinedButton(
-                            onClick = {
-                                runAuth(repository::signInWithGoogle, "Continue seguindo as instruções do Google para entrar.")
-                            },
-                            modifier = Modifier.fillMaxWidth().height(50.dp),
-                            shape = RoundedCornerShape(14.dp),
-                            enabled = !busy
-                        ) {
-                            Text("G", fontWeight = FontWeight.Bold, color = Forest, fontSize = 18.sp)
-                            Text("  Continuar com Google", color = Ink, fontWeight = FontWeight.SemiBold)
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.weight(1f).height(1.dp).background(Color(0xFFE7ECE9)))
-                            Text("  ou entre com e-mail  ", color = Muted, fontSize = 12.sp)
-                            Box(Modifier.weight(1f).height(1.dp).background(Color(0xFFE7ECE9)))
-                        }
-                    }
 
                     if (screen == AuthScreen.SIGN_UP) {
                         OutlinedTextField(
