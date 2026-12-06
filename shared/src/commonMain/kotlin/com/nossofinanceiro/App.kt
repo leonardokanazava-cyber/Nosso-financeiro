@@ -45,8 +45,10 @@ import com.nossofinanceiro.data.FinanceTransaction
 import com.nossofinanceiro.data.FinanceAiRepository
 import com.nossofinanceiro.data.AiTransactionSuggestion
 import kotlinx.coroutines.launch
-import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
-import io.github.vinceglb.filekit.core.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.name
+import io.github.vinceglb.filekit.readBytes
 
 private val Forest = Color(0xFF176B4D)
 private val Ink = Color(0xFF17251F)
@@ -317,7 +319,6 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
         } catch (e: Throwable) { message = e.message ?: "Não foi possível analisar o anexo." } finally { analyzingAttachment = null } }
     }
 
-    fun cents(value: String): Long = 
     fun cents(value: String): Long = ((value.replace(",", ".").toDoubleOrNull() ?: 0.0) * 100).toLong()
     fun refresh() {
         scope.launch {
