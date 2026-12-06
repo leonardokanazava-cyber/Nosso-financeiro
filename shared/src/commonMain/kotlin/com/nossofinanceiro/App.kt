@@ -411,7 +411,7 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
                                         }
                                     }
                                 }
-                                Text("A IA pode ler fotos, áudios e PDFs de até 4 MB por análise. Confira os dados antes de salvar.",fontSize=10.sp,color=Muted)
+                                Text("Anexe foto, arquivo de áudio ou extrato PDF (até 15 MB por arquivo). Revise e ajuste os dados identificados antes de salvar.",fontSize=10.sp,color=Muted)
                                 if (aiSummary != null) {
                                     Surface(shape=RoundedCornerShape(14.dp),color=Color.White,modifier=Modifier.fillMaxWidth()) {
                                         Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
@@ -421,9 +421,16 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
                                             aiSuggestions.forEachIndexed { index, suggestion ->
                                                 Surface(shape=RoundedCornerShape(10.dp),color=Color(0xFFF3F7F4),modifier=Modifier.fillMaxWidth()) {
                                                     Column(Modifier.padding(9.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                                                        Text(suggestion.description,fontSize=12.sp,fontWeight=FontWeight.SemiBold,color=Ink)
-                                                        Text((if(suggestion.kind=="income") "Entrada" else "Despesa")+" • R$ "+suggestion.amount.toString()+" • "+(suggestion.date ?: "data não identificada")+" • confiança "+suggestion.confidence,fontSize=10.sp,color=Muted)
-                                                        Button(enabled=!busy,onClick={
+                                                        OutlinedTextField(value=suggestion.description,onValueChange={ value -> aiSuggestions=aiSuggestions.toMutableList().also { it[index]=suggestion.copy(description=value) } },label={Text("Descrição")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                                                        OutlinedTextField(value=suggestion.amount.toString(),onValueChange={ value -> aiSuggestions=aiSuggestions.toMutableList().also { it[index]=suggestion.copy(amount=value.replace(",",".").toDoubleOrNull() ?: 0.0) } },label={Text("Valor (R$)")},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+                                                        OutlinedTextField(value=suggestion.date.orEmpty(),onValueChange={ value -> aiSuggestions=aiSuggestions.toMutableList().also { it[index]=suggestion.copy(date=value.ifBlank { null }) } },label={Text("Data (AAAA-MM-DD)")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                                                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                                            TextButton(onClick={aiSuggestions=aiSuggestions.toMutableList().also { it[index]=suggestion.copy(kind="expense") }}) { Text(if(suggestion.kind=="expense") "✓ Despesa" else "Despesa",color=if(suggestion.kind=="expense") Forest else Muted) }
+                                                            TextButton(onClick={aiSuggestions=aiSuggestions.toMutableList().also { it[index]=suggestion.copy(kind="income") }}) { Text(if(suggestion.kind=="income") "✓ Entrada" else "Entrada",color=if(suggestion.kind=="income") Forest else Muted) }
+                                                        }
+                                                        if(!suggestion.merchant.isNullOrBlank()) Text("Estabelecimento: "+suggestion.merchant,fontSize=10.sp,color=Muted)
+                                                        Text("Confiança da leitura: "+suggestion.confidence,fontSize=10.sp,color=Muted)
+                                                        Button(enabled=!busy&&suggestion.description.isNotBlank()&&suggestion.amount>0,onClick={
                                                             scope.launch {
                                                                 busy=true
                                                                 try {
