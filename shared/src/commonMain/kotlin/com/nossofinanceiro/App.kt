@@ -271,29 +271,46 @@ private fun AuthRoot() {
     }
 }
 
+private enum class FinanceTab { HOME, ACCOUNTS, CARDS, RECURRING, DEBTS }
+
 @Composable
 private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
     val repository = remember { FinanceRepository() }
     val scope = rememberCoroutineScope()
+    var tab by remember { mutableStateOf(FinanceTab.HOME) }
     var transactions by remember { mutableStateOf<List<FinanceTransaction>>(emptyList()) }
+    var accounts by remember { mutableStateOf<List<com.nossofinanceiro.data.FinanceAccount>>(emptyList()) }
+    var cards by remember { mutableStateOf<List<com.nossofinanceiro.data.FinanceCard>>(emptyList()) }
+    var recurring by remember { mutableStateOf<List<com.nossofinanceiro.data.RecurringExpense>>(emptyList()) }
+    var debts by remember { mutableStateOf<List<com.nossofinanceiro.data.FinanceDebt>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
     var showForm by remember { mutableStateOf(false) }
     var description by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
     var kind by remember { mutableStateOf("expense") }
-    var message by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
+    var fieldA by remember { mutableStateOf("") }
+    var fieldB by remember { mutableStateOf("") }
+    var fieldC by remember { mutableStateOf("") }
+    var fieldD by remember { mutableStateOf("") }
 
+    fun cents(value: String): Long = ((value.replace(",", ".").toDoubleOrNull() ?: 0.0) * 100).toLong()
     fun refresh() {
         scope.launch {
             loading = true
-            try { transactions = repository.recentTransactions(); message = null }
-            catch (e: Throwable) { message = e.message ?: "Não foi possível carregar seus lançamentos." }
+            try {
+                transactions = repository.recentTransactions()
+                accounts = repository.accounts()
+                cards = repository.cards()
+                recurring = repository.recurringExpenses()
+                debts = repository.debts()
+                message = null
+            } catch (e: Throwable) { message = e.message ?: "Não foi possível carregar seus dados." }
             finally { loading = false }
         }
     }
     LaunchedEffect(Unit) { refresh() }
-
     val income = transactions.filter { it.kind == "income" }.sumOf { it.amountMinor }
     val expenses = transactions.filter { it.kind == "expense" }.sumOf { it.amountMinor }
     val balance = income - expenses
@@ -301,96 +318,121 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
         val abs = kotlin.math.abs(value)
         return (if (value < 0) "-R$ " else "R$ ") + (abs / 100).toString() + "," + (abs % 100).toString().padStart(2, '0')
     }
+    fun resetForm() { showForm = false; fieldA = ""; fieldB = ""; fieldC = ""; fieldD = ""; description = ""; amount = "" }
 
     Surface(modifier = Modifier.fillMaxSize(), color = Canvas) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Column {
-                    Text("Nosso Financeiro", fontSize = 23.sp, fontWeight = FontWeight.Bold, color = Ink)
-                    Text("Olá! Vamos cuidar do seu dinheiro.", fontSize = 12.sp, color = Muted)
+                    Text("Nosso Financeiro", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink)
+                    Text("Seu controle financeiro em um só lugar", fontSize = 11.sp, color = Muted)
                 }
                 TextButton(onClick = onSignOut) { Text("Sair", color = Forest) }
             }
-            Surface(shape = RoundedCornerShape(22.dp), color = Forest, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("SALDO DO PERÍODO", color = Color.White.copy(alpha = .78f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    Text(if (loading) "Carregando..." else money(balance), color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Bold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                        Column {
-                            Text("Receitas", color = Color.White.copy(alpha = .75f), fontSize = 11.sp)
-                            Text(money(income), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                        Column {
-                            Text("Despesas", color = Color.White.copy(alpha = .75f), fontSize = 11.sp)
-                            Text(money(expenses), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                Button(onClick = { kind = "income"; showForm = true; message = null }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("+ Receita") }
-                Button(onClick = { kind = "expense"; showForm = true; message = null }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB65A4A))) { Text("+ Despesa") }
-            }
-            if (showForm) {
-                Surface(shape = RoundedCornerShape(18.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(if (kind == "income") "Nova receita" else "Nova despesa", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Ink)
-                        OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("Descrição") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        OutlinedTextField(value = amount, onValueChange = { amount = it }, label = { Text("Valor (R$)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = { showForm = false }) { Text("Cancelar", color = Muted) }
-                            Button(
-                                enabled = !busy && description.isNotBlank() && amount.replace(",", ".").toDoubleOrNull()?.let { it > 0 } == true,
-                                onClick = {
-                                    val cents = ((amount.replace(",", ".").toDoubleOrNull() ?: 0.0) * 100).toLong()
-                                    scope.launch {
-                                        busy = true
-                                        try {
-                                            repository.addTransaction(description, cents, kind)
-                                            description = ""; amount = ""; showForm = false
-                                            refresh()
-                                        } catch (e: Throwable) { message = e.message ?: "Não foi possível salvar." }
-                                        finally { busy = false }
-                                    }
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = Forest)
-                            ) { Text(if (busy) "Salvando..." else "Salvar") }
-                        }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                listOf(FinanceTab.HOME, FinanceTab.ACCOUNTS, FinanceTab.CARDS, FinanceTab.RECURRING, FinanceTab.DEBTS).forEach { item ->
+                    val label = when(item) { FinanceTab.HOME -> "Início"; FinanceTab.ACCOUNTS -> "Contas"; FinanceTab.CARDS -> "Cartões"; FinanceTab.RECURRING -> "Fixas"; FinanceTab.DEBTS -> "Dívidas" }
+                    TextButton(onClick = { tab = item; showForm = false; message = null }, modifier = Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp, vertical = 4.dp)) {
+                        Text(label, color = if(tab == item) Forest else Muted, fontSize = 10.sp, fontWeight = if(tab == item) FontWeight.Bold else FontWeight.Normal)
                     }
                 }
             }
             if (message != null) Text(message!!, color = Color(0xFFB3261E), fontSize = 12.sp)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Text("Últimos lançamentos", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Ink)
-                TextButton(onClick = { refresh() }) { Text("Atualizar", color = Forest) }
-            }
-            if (loading) {
-                Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Forest) }
-            } else if (transactions.isEmpty()) {
-                Surface(shape = RoundedCornerShape(18.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Seu espaço está pronto!", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-                        Text("Você ainda não tem lançamentos. Adicione sua primeira receita ou despesa acima.", fontSize = 12.sp, color = Muted)
-                    }
-                }
-            } else {
-                transactions.forEach { item ->
-                    Surface(shape = RoundedCornerShape(15.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
-                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                            Column(Modifier.weight(1f)) {
-                                Text(item.description, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                                Text(if (item.kind == "income") "Receita" else "Despesa", color = Muted, fontSize = 11.sp)
+            when(tab) {
+                FinanceTab.HOME -> {
+                    Surface(shape = RoundedCornerShape(20.dp), color = Forest, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Text("SALDO REGISTRADO", color = Color.White.copy(alpha=.78f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            Text(if(loading) "Carregando..." else money(balance), color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                                Column { Text("Receitas", color=Color.White.copy(alpha=.75f),fontSize=11.sp); Text(money(income),color=Color.White,fontWeight=FontWeight.SemiBold) }
+                                Column { Text("Despesas", color=Color.White.copy(alpha=.75f),fontSize=11.sp); Text(money(expenses),color=Color.White,fontWeight=FontWeight.SemiBold) }
                             }
-                            Text((if (item.kind == "income") "+" else "-") + money(item.amountMinor), color = if (item.kind == "income") Forest else Color(0xFFB65A4A), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()) {
+                        Button(onClick={kind="income";showForm=true},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text("+ Receita")}
+                        Button(onClick={kind="expense";showForm=true},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFB65A4A))){Text("+ Despesa")}
+                    }
+                    if(showForm) {
+                        OutlinedTextField(value=description,onValueChange={description=it},label={Text("Descrição")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                        OutlinedTextField(value=amount,onValueChange={amount=it},label={Text("Valor (R$)")},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick={resetForm()}){Text("Cancelar")}
+                            Button(enabled=!busy && description.isNotBlank() && cents(amount)>0,onClick={
+                                scope.launch { busy=true; try { repository.addTransaction(description,cents(amount),kind);resetForm();refresh() } catch(e:Throwable){message=e.message} finally{busy=false} }
+                            },colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text(if(busy)"Salvando..." else "Salvar lançamento")}
+                        }
+                    }
+                    Text("Últimos lançamentos",fontSize=16.sp,fontWeight=FontWeight.Bold,color=Ink)
+                    if(loading) Box(Modifier.fillMaxWidth().padding(16.dp),contentAlignment=Alignment.Center){CircularProgressIndicator(color=Forest)}
+                    else if(transactions.isEmpty()) Text("Ainda não há lançamentos. Registre sua primeira receita ou despesa.",color=Muted,fontSize=12.sp)
+                    else transactions.take(12).forEach { item ->
+                        Surface(shape=RoundedCornerShape(13.dp),color=Color.White,modifier=Modifier.fillMaxWidth()) {
+                            Row(Modifier.padding(12.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                                Text(item.description,color=Ink,fontSize=13.sp,modifier=Modifier.weight(1f))
+                                Text((if(item.kind=="income") "+" else "-")+money(item.amountMinor),color=if(item.kind=="income") Forest else Color(0xFFB65A4A),fontWeight=FontWeight.Bold,fontSize=12.sp)
+                            }
                         }
                     }
                 }
+                FinanceTab.ACCOUNTS -> {
+                    Text("Minhas contas",fontSize=19.sp,fontWeight=FontWeight.Bold,color=Ink)
+                    Button(onClick={showForm=!showForm},colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text("+ Adicionar conta")}
+                    if(showForm) {
+                        OutlinedTextField(value=fieldA,onValueChange={fieldA=it},label={Text("Nome (ex.: Banco, carteira, dinheiro)")},modifier=Modifier.fillMaxWidth())
+                        OutlinedTextField(value=fieldB,onValueChange={fieldB=it},label={Text("Tipo: checking, savings, cash, wallet")},modifier=Modifier.fillMaxWidth())
+                        OutlinedTextField(value=fieldC,onValueChange={fieldC=it},label={Text("Saldo inicial (R$)")},modifier=Modifier.fillMaxWidth(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+                        Button(enabled=!busy && fieldA.isNotBlank() && cents(fieldC)>=0,onClick={scope.launch { busy=true;try{repository.addAccount(fieldA,fieldB.ifBlank{"checking"},cents(fieldC));resetForm();refresh()}catch(e:Throwable){message=e.message}finally{busy=false} }},colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text("Salvar conta")}
+                    }
+                    accounts.forEach { a -> Surface(shape=RoundedCornerShape(14.dp),color=Color.White,modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(14.dp)){Text(a.name,fontWeight=FontWeight.SemiBold,color=Ink);Text(a.type+" • saldo inicial "+money(a.balanceMinor),fontSize=12.sp,color=Muted)} } }
+                    if(accounts.isEmpty()&&!loading) Text("Nenhuma conta cadastrada.",color=Muted)
+                }
+                FinanceTab.CARDS -> {
+                    Text("Cartões de crédito",fontSize=19.sp,fontWeight=FontWeight.Bold,color=Ink)
+                    Button(onClick={showForm=!showForm},colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text("+ Adicionar cartão")}
+                    if(showForm) {
+                        OutlinedTextField(value=fieldA,onValueChange={fieldA=it},label={Text("Nome do cartão")},modifier=Modifier.fillMaxWidth())
+                        OutlinedTextField(value=fieldB,onValueChange={fieldB=it},label={Text("Banco / emissor")},modifier=Modifier.fillMaxWidth())
+                        OutlinedTextField(value=fieldC,onValueChange={fieldC=it},label={Text("Limite (R$)")},modifier=Modifier.fillMaxWidth(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+                        OutlinedTextField(value=fieldD,onValueChange={fieldD=it},label={Text("Fechamento e vencimento (ex.: 10,20)")},modifier=Modifier.fillMaxWidth())
+                        Button(enabled=!busy&&fieldA.isNotBlank()&&cents(fieldC)>0&&fieldD.contains(","),onClick={scope.launch{busy=true;try{val p=fieldD.split(",");repository.addCard(fieldA,fieldB,cents(fieldC),p[0].trim().toInt(),p[1].trim().toInt());resetForm();refresh()}catch(e:Throwable){message=e.message}finally{busy=false}}},colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text("Salvar cartão")}
+                    }
+                    cards.forEach { c -> Surface(shape=RoundedCornerShape(15.dp),color=Forest,modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text(c.name,color=Color.White,fontWeight=FontWeight.Bold);Text(c.issuer,color=Color.White.copy(alpha=.8f),fontSize=12.sp);Text("Limite "+money(c.limitMinor),color=Color.White,fontSize=18.sp,fontWeight=FontWeight.SemiBold);Text("Fecha dia ${c.closingDay} • vence dia ${c.dueDay}",color=Color.White.copy(alpha=.8f),fontSize=11.sp)} } }
+                    if(cards.isEmpty()&&!loading) Text("Nenhum cartão cadastrado.",color=Muted)
+                }
+                FinanceTab.RECURRING -> {
+                    Text("Despesas fixas",fontSize=19.sp,fontWeight=FontWeight.Bold,color=Ink)
+                    Button(onClick={showForm=!showForm},colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text("+ Nova despesa fixa")}
+                    if(showForm) {
+                        OutlinedTextField(value=fieldA,onValueChange={fieldA=it},label={Text("Descrição (aluguel, internet...)")},modifier=Modifier.fillMaxWidth())
+                        OutlinedTextField(value=fieldB,onValueChange={fieldB=it},label={Text("Valor mensal (R$)")},modifier=Modifier.fillMaxWidth(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+                        OutlinedTextField(value=fieldC,onValueChange={fieldC=it},label={Text("Dia do vencimento (1 a 31)")},modifier=Modifier.fillMaxWidth(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
+                        OutlinedTextField(value=fieldD,onValueChange={fieldD=it},label={Text("Forma de pagamento")},modifier=Modifier.fillMaxWidth())
+                        Button(enabled=!busy&&fieldA.isNotBlank()&&cents(fieldB)>0&&fieldC.toIntOrNull()!=null,onClick={scope.launch{busy=true;try{repository.addRecurring(fieldA,cents(fieldB),fieldC.toInt(),fieldD);resetForm();refresh()}catch(e:Throwable){message=e.message}finally{busy=false}}},colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text("Salvar despesa fixa")}
+                    }
+                    recurring.forEach { r -> Surface(shape=RoundedCornerShape(14.dp),color=Color.White,modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(14.dp)){Text(r.name,fontWeight=FontWeight.SemiBold,color=Ink);Text("${money(r.amountMinor)} • vence dia ${r.dueDay} • ${r.paymentMethod}",fontSize=12.sp,color=Muted)} } }
+                    if(recurring.isEmpty()&&!loading) Text("Nenhuma despesa fixa cadastrada.",color=Muted)
+                }
+                FinanceTab.DEBTS -> {
+                    Text("Dívidas e parcelamentos",fontSize=19.sp,fontWeight=FontWeight.Bold,color=Ink)
+                    Button(onClick={showForm=!showForm},colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text("+ Adicionar dívida")}
+                    if(showForm) {
+                        OutlinedTextField(value=fieldA,onValueChange={fieldA=it},label={Text("Descrição da dívida / compra")},modifier=Modifier.fillMaxWidth())
+                        OutlinedTextField(value=fieldB,onValueChange={fieldB=it},label={Text("Credor / cartão")},modifier=Modifier.fillMaxWidth())
+                        OutlinedTextField(value=fieldC,onValueChange={fieldC=it},label={Text("Valor total (R$)")},modifier=Modifier.fillMaxWidth(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+                        OutlinedTextField(value=fieldD,onValueChange={fieldD=it},label={Text("Saldo restante e parcelas (ex.: 500,5)")},modifier=Modifier.fillMaxWidth())
+                        Button(enabled=!busy&&fieldA.isNotBlank()&&cents(fieldC)>0&&fieldD.contains(","),onClick={scope.launch{busy=true;try{val p=fieldD.split(",");repository.addDebt(fieldA,fieldB,cents(fieldC),cents(p[0]),p[1].trim().toInt());resetForm();refresh()}catch(e:Throwable){message=e.message}finally{busy=false}}},colors=ButtonDefaults.buttonColors(containerColor=Forest)){Text("Salvar dívida")}
+                    }
+                    debts.forEach { d -> Surface(shape=RoundedCornerShape(14.dp),color=Color.White,modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(14.dp)){Text(d.name,fontWeight=FontWeight.SemiBold,color=Ink);Text(d.creditor,color=Muted,fontSize=11.sp);Text("Restante: ${money(d.remainingMinor)} • ${d.installmentsLeft} parcelas",fontSize=12.sp,color=Ink)} } }
+                    if(debts.isEmpty()&&!loading) Text("Nenhuma dívida em aberto cadastrada.",color=Muted)
+                }
             }
             Spacer(Modifier.weight(1f))
-            Text("Dados protegidos no seu espaço • $email", color = Muted, fontSize = 10.sp)
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                Text("Conta protegida • $email",color=Muted,fontSize=9.sp)
+                TextButton(onClick={refresh()}){Text("Atualizar",color=Forest,fontSize=11.sp)}
+            }
         }
     }
 }
