@@ -10,7 +10,8 @@ import kotlinx.serialization.json.put
 data class FinanceTransaction(
     val description: String,
     val kind: String,
-    val amountMinor: Long
+    val amountMinor: Long,
+    val occurredOn: String
 )
 data class FinanceAccount(val name: String, val type: String, val balanceMinor: Long)
 data class FinanceCard(val name: String, val issuer: String, val limitMinor: Long, val closingDay: Int, val dueDay: Int)
@@ -40,7 +41,7 @@ class FinanceRepository {
         }.decodeList<JsonObject>()
         return rows.mapNotNull { row ->
             val description = row.str("description").ifBlank { return@mapNotNull null }
-            FinanceTransaction(description, row.str("kind", "expense"), row.long("amount_minor"))
+            FinanceTransaction(description, row.str("kind", "expense"), row.long("amount_minor"), row.str("occurred_on"))
         }
     }
     suspend fun addTransaction(description: String, amountMinor: Long, kind: String) {
