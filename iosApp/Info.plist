@@ -4,6 +4,10 @@
 <dict>
     <key>CFBundleDisplayName</key>
     <string>Nosso Financeiro</string>
+    <key>SUPABASE_URL</key>
+    <string>https://hqnhtoonoyuvrdkxjrlo.supabase.co</string>
+    <key>SUPABASE_PUBLISHABLE_KEY</key>
+    <string>CONFIGURE_WITH_SUPABASE_PUBLISHABLE_KEY</string>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>
