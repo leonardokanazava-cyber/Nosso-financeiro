@@ -2,6 +2,7 @@ package com.nossofinanceiro.data
 
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.providers.Google
+import io.github.jan.supabase.auth.auth
 
 class AuthRepository {
     private val auth get() = SupabaseProvider.client.auth
