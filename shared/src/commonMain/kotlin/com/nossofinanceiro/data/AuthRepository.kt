@@ -27,7 +27,9 @@ class AuthRepository {
         auth.resetPasswordForEmail(email = email.trim())
     }
 
-    suspend fun signInWithGoogle() {
-        auth.signInWith(Google)
-    }
+    fun hasSession(): Boolean = auth.currentSessionOrNull() != null
+
+    fun currentEmail(): String = auth.currentSessionOrNull()?.user?.email ?: ""
+
+    suspend fun signOut() { auth.signOut() }
 }
