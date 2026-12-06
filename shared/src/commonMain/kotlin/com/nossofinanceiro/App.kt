@@ -67,6 +67,7 @@ private fun AuthRoot() {
     val repository = remember { AuthRepository() }
     val scope = rememberCoroutineScope()
     var screen by remember { mutableStateOf(AuthScreen.LOGIN) }
+    var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -156,6 +157,17 @@ private fun AuthRoot() {
                         }
                     }
 
+                    if (screen == AuthScreen.SIGN_UP) {
+                        OutlinedTextField(
+                            value = name,
+                            onValueChange = { name = it; message = null },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Como podemos chamar você?") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                    }
+
                     OutlinedTextField(
                         value = email,
                         onValueChange = { email = it; message = null },
@@ -190,12 +202,12 @@ private fun AuthRoot() {
                         onClick = {
                             when (screen) {
                                 AuthScreen.LOGIN -> runAuth({ repository.signIn(email, password) }, "Login realizado.")
-                                AuthScreen.SIGN_UP -> runAuth({ repository.signUp(email, password) }, "Cadastro enviado! Confira seu e-mail para confirmar a conta.")
+                                AuthScreen.SIGN_UP -> runAuth({ repository.signUp(name, email, password) }, "Cadastro enviado! Confira seu e-mail para confirmar a conta.")
                                 AuthScreen.RECOVERY -> runAuth({ repository.sendPasswordRecovery(email) }, "Se o e-mail estiver cadastrado, você receberá as instruções de recuperação.")
                             }
                         },
                         modifier = Modifier.fillMaxWidth().height(52.dp),
-                        enabled = !busy && email.contains("@") && (screen == AuthScreen.RECOVERY || password.length >= 6),
+                        enabled = !busy && email.contains("@") && (screen == AuthScreen.RECOVERY || password.length >= 6) && (screen != AuthScreen.SIGN_UP || name.trim().length >= 2),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Forest)
                     ) {
