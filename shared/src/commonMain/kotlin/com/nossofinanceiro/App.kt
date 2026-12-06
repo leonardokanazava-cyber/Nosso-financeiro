@@ -303,19 +303,31 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
 
     val photoPicker = rememberFilePickerLauncher(type = FileKitType.Image, onError = { message = it.message }) { file ->
         if (file != null) scope.launch {
-            try { pendingAttachments = pendingAttachments + PendingAttachment(file.name, when(file.name.substringAfterLast('.', "").lowercase()) { "png" -> "image/png"; "webp" -> "image/webp"; "heic" -> "image/heic"; else -> "image/jpeg" }, file.readBytes()) }
-            catch (e: Throwable) { message = e.message ?: "Não foi possível ler a foto." }
+            try {
+                val bytes = file.readBytes()
+                if (bytes.size > 15 * 1024 * 1024) message = "A foto deve ter até 15 MB."
+                else pendingAttachments = pendingAttachments + PendingAttachment(file.name, when(file.name.substringAfterLast('.', "").lowercase()) { "png" -> "image/png"; "webp" -> "image/webp"; "heic" -> "image/heic"; else -> "image/jpeg" }, bytes)
+            } catch (e: Throwable) { message = e.message ?: "Não foi possível ler a foto." }
         }
     }
     val audioPicker = rememberFilePickerLauncher(type = FileKitType.File(extensions = listOf("m4a", "mp3", "wav", "webm")), onError = { message = it.message }) { file ->
         if (file != null) scope.launch {
-            try { pendingAttachments = pendingAttachments + PendingAttachment(file.name, when(file.name.substringAfterLast('.', "").lowercase()) { "mp3" -> "audio/mpeg"; "wav" -> "audio/wav"; "webm" -> "audio/webm"; else -> "audio/mp4" }, file.readBytes()) }
-            catch (e: Throwable) { message = e.message ?: "Não foi possível ler o áudio." }
+            try {
+                val bytes = file.readBytes()
+                if (bytes.size > 15 * 1024 * 1024) message = "O áudio deve ter até 15 MB."
+                else pendingAttachments = pendingAttachments + PendingAttachment(file.name, when(file.name.substringAfterLast('.', "").lowercase()) { "mp3" -> "audio/mpeg"; "wav" -> "audio/wav"; "webm" -> "audio/webm"; else -> "audio/mp4" }, bytes)
+            } catch (e: Throwable) { message = e.message ?: "Não foi possível ler o áudio." }
         }
     }
 
     val pdfPicker = rememberFilePickerLauncher(type = FileKitType.File(extensions = listOf("pdf")), onError = { message = it.message }) { file ->
-        if (file != null) scope.launch { try { pendingAttachments = pendingAttachments + PendingAttachment(file.name, "application/pdf", file.readBytes()) } catch (e: Throwable) { message = e.message ?: "Não foi possível ler o PDF." } }
+        if (file != null) scope.launch {
+            try {
+                val bytes = file.readBytes()
+                if (bytes.size > 15 * 1024 * 1024) message = "O PDF deve ter até 15 MB."
+                else pendingAttachments = pendingAttachments + PendingAttachment(file.name, "application/pdf", bytes)
+            } catch (e: Throwable) { message = e.message ?: "Não foi possível ler o PDF." }
+        }
     }
     fun analyzeAttachment(attachment: PendingAttachment) {
         scope.launch { analyzingAttachment = attachment.name; message = null; try {
