@@ -1,13 +1,13 @@
 package com.nossofinanceiro.data
 
-import io.github.jan.supabase.gotrue.providers.builtin.Email
-import io.github.jan.supabase.gotrue.providers.Google
+import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.auth.providers.Google
 
 class AuthRepository {
     private val auth get() = SupabaseProvider.client.auth
 
     suspend fun signIn(email: String, password: String) {
-        auth.loginWith(Email) {
+        auth.signInWith(Email) {
             this.email = email.trim()
             this.password = password
         }
@@ -21,10 +21,10 @@ class AuthRepository {
     }
 
     suspend fun sendPasswordRecovery(email: String) {
-        auth.sendRecoveryEmail(email = email.trim())
+        auth.resetPasswordForEmail(email = email.trim())
     }
 
     suspend fun signInWithGoogle() {
-        auth.loginWith(Google)
+        auth.signInWith(Google)
     }
 }
