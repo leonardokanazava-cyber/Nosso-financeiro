@@ -123,7 +123,7 @@ class FinanceRepository {
         val workspace = workspaceId()
         val safeName = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
         val path = "$workspace/$transactionId/${kotlin.random.Random.nextLong()}-$safeName"
-        client.storage["transaction-attachments"].upload(path, bytes, upsert = false)
+        client.storage["transaction-attachments"].upload(path, bytes) { contentType = io.ktor.http.ContentType.parse(mimeType) }
         client.postgrest["transaction_attachments"].insert(buildJsonObject {
             put("workspace_id", workspace)
             put("transaction_id", transactionId)
