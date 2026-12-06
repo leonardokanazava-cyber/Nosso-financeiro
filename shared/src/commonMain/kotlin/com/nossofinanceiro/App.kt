@@ -215,6 +215,31 @@ private fun AuthRoot() {
                         )
                     }
 
+                    if (screen != AuthScreen.RECOVERY) {
+                        Text(
+                            "ou",
+                            modifier = Modifier.fillMaxWidth(),
+                            color = Muted,
+                            fontSize = 12.sp
+                        )
+                        TextButton(
+                            onClick = {
+                                runAuth(
+                                    { repository.signInWithGoogle() },
+                                    "Abrindo o Google para continuar..."
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !busy
+                        ) {
+                            Text(
+                                "G  Continuar com Google",
+                                color = Ink,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
                     if (message != null) {
                         Text(message!!, color = if (error) Color(0xFFB3261E) else Forest, fontSize = 13.sp)
                     }
