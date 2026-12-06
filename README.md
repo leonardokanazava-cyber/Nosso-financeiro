@@ -1,19 +1,20 @@
 # Nosso Financeiro
 
-Aplicativo **web responsivo**, em português brasileiro, preparado para celular e computador. A versão publicada é web/PWA; não há requisito de aplicativo Android ou iOS nativo.
+A versão oficial do aplicativo é mantida no **Floot**. O GitHub Pages funciona como endereço de acesso e redireciona para a aplicação oficial, evitando manter uma segunda interface web divergente.
 
-## Cadastro independente por pessoa
-- Qualquer pessoa pode criar sua própria conta com nome, e-mail e senha.
-- O Supabase cria automaticamente um perfil, um espaço financeiro individual e a associação de proprietário por meio do gatilho `on_auth_user_created_finance`.
-- Cada pessoa acessa somente os espaços aos quais pertence, conforme as políticas RLS do banco.
-- O cadastro não importa nem compartilha automaticamente dados de outras pessoas.
-- Se a confirmação de e-mail estiver desativada, a sessão criada no cadastro é aproveitada para entrar imediatamente. Se estiver ativada, a pessoa confirma o endereço e depois faz login.
+- Aplicativo oficial: https://nossofinanceiro.floot.app
+- GitHub Pages: https://leonardokanazava-cyber.github.io/Nosso-financeiro/
 
-## Funcionalidades em evolução
-Painel financeiro, lançamentos, contas, cartões, despesas recorrentes, dívidas, histórico e assistente financeiro.
+## Como funciona a publicação web
 
-## Backend Supabase
-Projeto: `hqnhtoonoyuvrdkxjrlo`
-URL: `https://hqnhtoonoyuvrdkxjrlo.supabase.co`
+O workflow `.github/workflows/web-preview.yml` publica uma página de redirecionamento para o aplicativo do Floot. Assim, o acesso pelo GitHub Pages abre a mesma interface, autenticação, dados e funcionalidades da versão oficial do Floot.
 
-O cliente web deve usar somente a chave publishable/anon. Nunca incluir `service_role` ou chaves secretas no aplicativo.
+As alterações da interface e das funcionalidades devem ser feitas no projeto Floot e publicadas por lá. O GitHub Pages não mantém uma cópia independente do frontend.
+
+## Aplicativos nativos
+
+O repositório ainda contém código Kotlin Multiplatform para Android/iOS. Esses projetos nativos são uma implementação separada e **não são sincronizados automaticamente** com a aplicação web do Floot. Não considerar os APKs ou builds nativos atuais como equivalentes à versão oficial do Floot.
+
+## Segurança
+
+Não adicionar senhas, tokens, chaves privadas, credenciais bancárias ou segredos ao repositório. A autenticação e os dados da versão web oficial são administrados pelo próprio aplicativo Floot.
