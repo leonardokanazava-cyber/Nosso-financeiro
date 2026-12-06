@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -17,6 +20,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -270,6 +275,7 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
     val repository = remember { FinanceRepository() }
     val scope = rememberCoroutineScope()
     var tab by remember { mutableStateOf(FinanceTab.HOME) }
+    var accountMenuExpanded by remember { mutableStateOf(false) }
     var transactions by remember { mutableStateOf<List<FinanceTransaction>>(emptyList()) }
     var accounts by remember { mutableStateOf<List<com.nossofinanceiro.data.FinanceAccount>>(emptyList()) }
     var cards by remember { mutableStateOf<List<com.nossofinanceiro.data.FinanceCard>>(emptyList()) }
@@ -345,15 +351,21 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
     fun resetForm() { showForm = false; aiSuggestions = emptyList(); aiSummary = null; aiWarnings = emptyList(); fieldA = ""; fieldB = ""; fieldC = ""; fieldD = ""; description = ""; amount = ""; pendingAttachments = emptyList() }
 
     Surface(modifier = Modifier.fillMaxSize(), color = Canvas) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Column {
                     Text("Nosso Financeiro", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink)
                     Text("Seu controle financeiro em um só lugar", fontSize = 11.sp, color = Muted)
                 }
-                TextButton(onClick = onSignOut) { Text("Sair", color = Forest) }
+                Box {
+                    TextButton(onClick = { accountMenuExpanded = true }) { Text("Conta ▾", color = Forest, fontWeight = FontWeight.SemiBold) }
+                    DropdownMenu(expanded = accountMenuExpanded, onDismissRequest = { accountMenuExpanded = false }) {
+                        DropdownMenuItem(text = { Text("Conectar outra conta") }, onClick = { accountMenuExpanded = false; onSignOut() })
+                        DropdownMenuItem(text = { Text("Desconectar conta") }, onClick = { accountMenuExpanded = false; onSignOut() })
+                    }
+                }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 listOf(FinanceTab.HOME, FinanceTab.REPORTS, FinanceTab.ACCOUNTS, FinanceTab.CARDS, FinanceTab.RECURRING, FinanceTab.DEBTS).forEach { item ->
                     val label = when(item) { FinanceTab.HOME -> "Início"; FinanceTab.REPORTS -> "Relatórios"; FinanceTab.ACCOUNTS -> "Contas"; FinanceTab.CARDS -> "Cartões"; FinanceTab.RECURRING -> "Fixas"; FinanceTab.DEBTS -> "Dívidas" }
                     TextButton(onClick = { tab = item; showForm = false; message = null }, modifier = Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp, vertical = 4.dp)) {
@@ -547,7 +559,6 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
                     if(debts.isEmpty()&&!loading) Text("Nenhuma dívida em aberto cadastrada.",color=Muted)
                 }
             }
-            Spacer(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
                 Text("Conta protegida • $email",color=Muted,fontSize=9.sp)
                 TextButton(onClick={refresh()}){Text("Atualizar",color=Forest,fontSize=11.sp)}
