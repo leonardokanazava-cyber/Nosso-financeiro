@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +67,14 @@ private fun AuthRoot() {
     val repository = remember { AuthRepository() }
     val scope = rememberCoroutineScope()
     var screen by remember { mutableStateOf(AuthScreen.LOGIN) }
+    var authenticated by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { authenticated = repository.hasSession() }
+    if (authenticated) {
+        FinanceDashboard(email = repository.currentEmail(), onSignOut = {
+            scope.launch { repository.signOut(); authenticated = false; screen = AuthScreen.LOGIN }
+        })
+        return
+    }
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -73,7 +82,7 @@ private fun AuthRoot() {
     var message by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf(false) }
 
-    fun runAuth(action: suspend () -> Unit, success: String) {
+    fun runAuth(action: suspend () -> Unit, success: String, onSuccess: () -> Unit = {}) {
         scope.launch {
             busy = true
             message = null
@@ -182,7 +191,7 @@ private fun AuthRoot() {
                     Button(
                         onClick = {
                             when (screen) {
-                                AuthScreen.LOGIN -> runAuth({ repository.signIn(email, password) }, "Login realizado.")
+                                AuthScreen.LOGIN -> runAuth({ repository.signIn(email, password) }, "Login realizado.") { authenticated = true }
                                 AuthScreen.SIGN_UP -> runAuth({ repository.signUp(name, email, password) }, "Cadastro enviado! Confira seu e-mail para confirmar a conta.")
                                 AuthScreen.RECOVERY -> runAuth({ repository.sendPasswordRecovery(email) }, "Se o e-mail estiver cadastrado, você receberá as instruções de recuperação.")
                             }
@@ -230,6 +239,52 @@ private fun AuthRoot() {
             }
             Spacer(Modifier.height(18.dp))
             Text("Seus dados financeiros são protegidos por acesso individual.", color = Muted, fontSize = 11.sp)
+        }
+    }
+}
+
+@Composable
+private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Canvas) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                Column {
+                    Text("Nosso Financeiro", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
+                    Text("Olá! Seu espaço está pronto.", fontSize = 13.sp, color = Muted)
+                }
+                TextButton(onClick = onSignOut) { Text("Sair", color = Forest) }
+            }
+            Surface(shape = RoundedCornerShape(22.dp), color = Forest, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("VISÃO GERAL", color = Color.White.copy(alpha = .78f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Vamos organizar suas finanças", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    Text("Adicione suas contas e seus lançamentos para começar a acompanhar seu dinheiro.", color = Color.White.copy(alpha = .88f), fontSize = 13.sp)
+                }
+            }
+            Text("Comece por aqui", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink)
+            DashboardAction("＋", "Adicionar receita ou despesa", "Registre entradas e saídas do dia a dia")
+            DashboardAction("▣", "Cadastrar uma conta", "Conta corrente, carteira ou poupança")
+            DashboardAction("▤", "Organizar cartões e dívidas", "Tenha vencimentos e parcelas em um só lugar")
+            Spacer(Modifier.weight(1f))
+            Text(if (email.isBlank()) "Seus dados ficam no seu espaço privado." else "Conectado como $email", color = Muted, fontSize = 11.sp)
+        }
+    }
+}
+
+@Composable
+private fun DashboardAction(icon: String, title: String, description: String) {
+    Surface(shape = RoundedCornerShape(18.dp), color = Color.White, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(42.dp).background(Color(0xFFEAF3EE), RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
+                Text(icon, color = Forest, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            }
+            Column(Modifier.padding(start = 13.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(description, color = Muted, fontSize = 12.sp)
+            }
         }
     }
 }
