@@ -360,15 +360,15 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
                 Box {
                     TextButton(onClick = { accountMenuExpanded = true }) { Text("Conta ▾", color = Forest, fontWeight = FontWeight.SemiBold) }
                     DropdownMenu(expanded = accountMenuExpanded, onDismissRequest = { accountMenuExpanded = false }) {
-                        DropdownMenuItem(text = { Text("Conectar outra conta") }, onClick = { accountMenuExpanded = false; onSignOut() })
-                        DropdownMenuItem(text = { Text("Desconectar conta") }, onClick = { accountMenuExpanded = false; onSignOut() })
+                        DropdownMenuItem(text = { Text("Trocar de conta") }, onClick = { accountMenuExpanded = false; onSignOut() })
+                        DropdownMenuItem(text = { Text("Desconectar esta conta") }, onClick = { accountMenuExpanded = false; onSignOut() })
                     }
                 }
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 listOf(FinanceTab.HOME, FinanceTab.REPORTS, FinanceTab.ACCOUNTS, FinanceTab.CARDS, FinanceTab.RECURRING, FinanceTab.DEBTS).forEach { item ->
                     val label = when(item) { FinanceTab.HOME -> "Início"; FinanceTab.REPORTS -> "Relatórios"; FinanceTab.ACCOUNTS -> "Contas"; FinanceTab.CARDS -> "Cartões"; FinanceTab.RECURRING -> "Fixas"; FinanceTab.DEBTS -> "Dívidas" }
-                    TextButton(onClick = { tab = item; showForm = false; message = null }, modifier = Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp, vertical = 4.dp)) {
+                    TextButton(onClick = { tab = item; showForm = false; message = null }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
                         Text(label, color = if(tab == item) Forest else Muted, fontSize = 10.sp, fontWeight = if(tab == item) FontWeight.Bold else FontWeight.Normal)
                     }
                 }
@@ -409,10 +409,11 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
                                         OutlinedTextField(value=transactionInstallments,onValueChange={transactionInstallments=it},label={Text("Parcelas (1 a 48)")},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
                                     }
                                 }
-                                Row(horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically) {
-                                    TextButton(onClick={photoPicker.launch()}) { Text("＋ Foto",color=Forest) }
-                                    TextButton(onClick={audioPicker.launch()}) { Text("♫ Áudio",color=Forest) }
-                                    TextButton(onClick={pdfPicker.launch()}) { Text("＋ PDF",color=Forest) }
+                                Text("Anexos da conversa",fontSize=12.sp,fontWeight=FontWeight.SemiBold,color=Ink)
+                                Row(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth()) {
+                                    Button(onClick={photoPicker.launch()},modifier=Modifier.weight(1f),contentPadding=androidx.compose.foundation.layout.PaddingValues(horizontal=4.dp,vertical=9.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFE7F0FA),contentColor=Color(0xFF245D96))) { Text("📷 Foto",fontSize=11.sp,fontWeight=FontWeight.SemiBold) }
+                                    Button(onClick={audioPicker.launch()},modifier=Modifier.weight(1f),contentPadding=androidx.compose.foundation.layout.PaddingValues(horizontal=4.dp,vertical=9.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFF0EAFE),contentColor=Color(0xFF6842A8))) { Text("🎙 Áudio",fontSize=11.sp,fontWeight=FontWeight.SemiBold) }
+                                    Button(onClick={pdfPicker.launch()},modifier=Modifier.weight(1f),contentPadding=androidx.compose.foundation.layout.PaddingValues(horizontal=4.dp,vertical=9.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFFFF0E5),contentColor=Color(0xFFA34E25))) { Text("📄 PDF",fontSize=11.sp,fontWeight=FontWeight.SemiBold) }
                                 }
                                 pendingAttachments.forEach { attachment ->
                                     Surface(shape=RoundedCornerShape(12.dp),color=Color.White) {
@@ -423,7 +424,7 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
                                         }
                                     }
                                 }
-                                Text("Anexe foto, arquivo de áudio ou extrato PDF (até 15 MB por arquivo). Revise e ajuste os dados identificados antes de salvar.",fontSize=10.sp,color=Muted)
+                                Text("Foto: comprovantes e recibos • Áudio: escolha um arquivo gravado • PDF: extratos. Limite de 15 MB por arquivo. A leitura não salva nada sem sua confirmação.",fontSize=10.sp,color=Muted)
                                 if (aiSummary != null) {
                                     Surface(shape=RoundedCornerShape(14.dp),color=Color.White,modifier=Modifier.fillMaxWidth()) {
                                         Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
@@ -448,7 +449,7 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
                                                                 try {
                                                                     val centsValue=(suggestion.amount*100).toLong()
                                                                     val id=repository.addTransaction(suggestion.description,centsValue,suggestion.kind,1,suggestion.date)
-                                                                    pendingAttachments.firstOrNull()?.let { repository.uploadTransactionAttachment(id,it.name,it.mimeType,it.bytes) }
+                                                                    if (index == 0) pendingAttachments.firstOrNull()?.let { repository.uploadTransactionAttachment(id,it.name,it.mimeType,it.bytes) }
                                                                     aiSuggestions=aiSuggestions.filterIndexed { i,_ -> i!=index }
                                                                     message="Lançamento confirmado e salvo."
                                                                     refresh()
