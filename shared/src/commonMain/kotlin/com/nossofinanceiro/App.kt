@@ -290,6 +290,7 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var showForm by remember { mutableStateOf(false) }
+    var showAssistant by remember { mutableStateOf(false) }
     var description by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
     var kind by remember { mutableStateOf("expense") }
@@ -407,8 +408,8 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
                 ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Column {
-                    Text(if (desktopLayout) "Bom dia!" else "Nosso Financeiro", fontSize = 27.sp, fontWeight = FontWeight.Bold, color = Ink)
-                    Text(if (desktopLayout) "Aqui está o resumo das suas finanças." else "Seu controle financeiro em um só lugar", fontSize = 13.sp, color = Muted)
+                    Text(if (desktopLayout) "Bom dia!" else "Nosso Financeiro", fontSize = if (desktopLayout) 27.sp else 20.sp, fontWeight = FontWeight.Bold, color = Ink)
+                    if (desktopLayout) Text("Aqui está o resumo das suas finanças.", fontSize = 13.sp, color = Muted)
                 }
                 Box {
                     TextButton(onClick = { accountMenuExpanded = true }) { Text("Conta ▾", color = Forest, fontWeight = FontWeight.SemiBold) }
@@ -438,9 +439,11 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
                                 Column(Modifier.padding(22.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
                                     Text("SALDO ATUAL",color=Color.White.copy(alpha=.78f),fontSize=11.sp,fontWeight=FontWeight.SemiBold)
                                     Text(if(loading) "Carregando..." else money(balance),color=Color.White,fontSize=32.sp,fontWeight=FontWeight.Bold)
-                                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                                        Column(Modifier.weight(1f)) { Text("Entradas",color=Color.White.copy(alpha=.78f),fontSize=12.sp); Text(money(income),color=Color.White,fontWeight=FontWeight.Bold,fontSize=17.sp) }
-                                        Column(Modifier.weight(1f)) { Text("Saídas",color=Color.White.copy(alpha=.78f),fontSize=12.sp); Text(money(expenses),color=Color.White,fontWeight=FontWeight.Bold,fontSize=17.sp) }
+                                    if (wide) {
+                                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                                            Column(Modifier.weight(1f)) { Text("Entradas",color=Color.White.copy(alpha=.78f),fontSize=12.sp); Text(money(income),color=Color.White,fontWeight=FontWeight.Bold,fontSize=17.sp) }
+                                            Column(Modifier.weight(1f)) { Text("Saídas",color=Color.White.copy(alpha=.78f),fontSize=12.sp); Text(money(expenses),color=Color.White,fontWeight=FontWeight.Bold,fontSize=17.sp) }
+                                        }
                                     }
                                 }
                             }
@@ -528,7 +531,27 @@ private fun FinanceDashboard(email: String, onSignOut: () -> Unit) {
                                     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(13.dp)) { AssistantCard() }
                                 }
                             } else {
-                                BalanceCard(); QuickActions(); AssistantCard(); FlowCard(); RecentTransactions()
+                                BalanceCard()
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(9.dp)) {
+                                    Surface(Modifier.weight(1f), shape=RoundedCornerShape(17.dp), color=Color(0xFFE5F6ED)) {
+                                        Column(Modifier.padding(13.dp), verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                                            Text("↗  Entradas", color=Forest, fontSize=12.sp, fontWeight=FontWeight.Medium)
+                                            Text(money(income), color=Ink, fontSize=15.sp, fontWeight=FontWeight.Bold)
+                                        }
+                                    }
+                                    Surface(Modifier.weight(1f), shape=RoundedCornerShape(17.dp), color=Color(0xFFFFEDEF)) {
+                                        Column(Modifier.padding(13.dp), verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                                            Text("↓  Saídas", color=Color(0xFFB94D5B), fontSize=12.sp, fontWeight=FontWeight.Medium)
+                                            Text(money(expenses), color=Ink, fontSize=15.sp, fontWeight=FontWeight.Bold)
+                                        }
+                                    }
+                                }
+                                RecentTransactions()
+                                if (showAssistant) AssistantCard() else {
+                                    Button(onClick={showAssistant=true}, modifier=Modifier.fillMaxWidth().height(48.dp), shape=RoundedCornerShape(18.dp), colors=ButtonDefaults.buttonColors(containerColor=Forest)) {
+                                        Text("☏  Conversar com o assistente")
+                                    }
+                                }
                             }
                             if(showForm) {
                                 Surface(shape=RoundedCornerShape(22.dp),color=Color(0xFFEAF3EE),modifier=Modifier.fillMaxWidth()) {
