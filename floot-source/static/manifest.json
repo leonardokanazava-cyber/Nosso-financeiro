@@ -1,0 +1,18 @@
+{
+  "name": "Nosso Financeiro",
+  "short_name": "Nosso Financeiro",
+  "description": "Assistente financeiro privado para Luana e Léo.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f5ef",
+  "theme_color": "#28634b",
+  "icons": [
+    {
+      "src": "/_cdn/static/43dfef45-817a-4351-b1b4-613406d1091f.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

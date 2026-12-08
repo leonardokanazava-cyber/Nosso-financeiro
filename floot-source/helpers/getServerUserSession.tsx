@@ -1,0 +1,78 @@
+import { db } from "./db";
+import { User } from "./User";
+
+import {
+  CleanupProbability,
+  getServerSessionOrThrow,
+  NotAuthenticatedError,
+  SessionExpirationSeconds,
+} from "./getSetServerSession";
+
+export async function getServerUserSession(request: Request) {
+  const session = await getServerSessionOrThrow(request);
+
+  // Occasionally clean up expired sessions
+  if (Math.random() < CleanupProbability) {
+    const expirationDate = new Date(
+      Date.now() - SessionExpirationSeconds * 1000
+    );
+    try {
+      await db
+        .deleteFrom("sessions")
+        .where("lastAccessed", "<", expirationDate)
+        .execute();
+    } catch (cleanupError) {
+      // Log but don't fail the request if cleanup fails
+      console.error("Session cleanup error:", cleanupError);
+    }
+  }
+
+  // The user lookup and activity timestamp update are independent.
+  // Run them together to avoid two sequential database round trips.
+  const now = new Date();
+  const [results] = await Promise.all([
+    db
+      .selectFrom("sessions")
+      .innerJoin("users", "sessions.userId", "users.id")
+      .select([
+        "sessions.id as sessionId",
+        "sessions.createdAt as sessionCreatedAt",
+        "sessions.lastAccessed as sessionLastAccessed",
+        "users.id",
+        "users.email",
+        "users.displayName",
+        "users.role",
+        "users.avatarUrl",
+      ])
+      .where("sessions.id", "=", session.id)
+      .limit(1)
+      .execute(),
+    db
+      .updateTable("sessions")
+      .set({ lastAccessed: now })
+      .where("id", "=", session.id)
+      .execute(),
+  ]);
+
+  if (results.length === 0) {
+    throw new NotAuthenticatedError();
+  }
+
+  const result = results[0];
+  const user = {
+    id: result.id,
+    email: result.email,
+    displayName: result.displayName,
+    avatarUrl: result.avatarUrl,
+    role: result.role,
+  };
+
+  return {
+    user: user satisfies User,
+    // make sure to update the session in cookie
+    session: {
+      ...session,
+      lastAccessed: now,
+    },
+  };
+}
